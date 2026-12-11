@@ -121,6 +121,39 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 .games-message{padding:35px 20px;border:1px dashed #ffffff33;border-radius:20px;color:#bac4bd;text-align:center;grid-column:1/-1}
 .games-update{color:#aeb7ad;font-size:12px;margin-top:20px}
 @media(max-width:700px){.games-section{padding:65px 0}.games-board{grid-template-columns:1fr}.games-controls{gap:8px}.games-day{padding:11px 14px;font-size:13px}.games-league{width:100%;min-width:0}.game-card{padding:17px}.game-team{font-size:13px}}
+
+/* Painel de campeonato em duas colunas */
+.br-board{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:22px;margin:24px 0 40px;align-items:start}
+.br-column{background:#fff;color:#17211b;border-radius:18px;overflow:hidden;border:1px solid #dde4df;min-width:0}
+.br-header{padding:22px 22px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.br-header h3{font-size:19px;font-weight:850;color:#17211b;margin:0}
+.br-header small{font-size:11px;color:#63736a}
+.br-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.br-table th{font-size:10px;font-weight:700;color:#63736a;text-align:center;border-bottom:1px solid #d9dfdb;padding:11px 4px}
+.br-table th:nth-child(2){text-align:left}
+.br-table td{border-bottom:1px solid #e6ebe8;padding:11px 5px;text-align:center;color:#17211b}
+.br-table td:nth-child(2){text-align:left;font-weight:600}
+.br-table .br-rank{width:25px;font-weight:800;color:#007e4b}
+.br-table .br-points{font-weight:900;background:#edf4ef}
+.br-table td:first-child{padding-left:15px}
+.br-table td:last-child{padding-right:15px}
+.br-desc{font-size:12px;color:#65756c;margin:0;padding:0 22px 19px;line-height:1.5}
+.br-round-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #dae1dd}
+.br-round-nav strong{font-size:14px;text-align:center;color:#17211b}
+.br-round-nav button{border:0;background:#eaf4ed;border-radius:10px;padding:10px 15px;color:#087d4a;font-size:19px;cursor:pointer}
+.br-round-nav button:disabled{opacity:.3;cursor:not-allowed}
+.br-game{padding:13px 17px;border-bottom:1px solid #e3e9e5}
+.br-game:last-child{border-bottom:0}
+.br-game-top{font-size:11px;display:flex;justify-content:space-between;color:#697a70;margin-bottom:9px;gap:12px}
+.br-game-teams{display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);align-items:center;gap:6px;font-size:12px}
+.br-club{display:flex;align-items:center;gap:6px;min-width:0;font-weight:750}
+.br-club:last-child{flex-direction:row-reverse;text-align:right}
+.br-club img{width:27px;height:27px;object-fit:contain;flex-shrink:0}
+.br-club span{overflow-wrap:anywhere}
+.br-score{text-align:center;font-size:17px;color:#16261a;font-weight:900;white-space:nowrap}
+.br-empty{padding:24px;text-align:center;color:#66796d}
+@media(max-width:850px){.br-board{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:420px){.br-table{font-size:11px}.br-table td{padding:10px 2px}.br-table th{padding:10px 2px;font-size:9px}.br-header{padding:18px 14px 11px}.br-desc{padding:0 14px 18px}.br-game{padding:12px}.br-game-teams{grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);font-size:11px}.br-score{font-size:15px}}
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="logo">G</div></div>
 <div class="progress" id="progress"></div>
@@ -147,6 +180,22 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 
 <section class="games-section" id="jogos" aria-labelledby="gamesHeading"><div class="wrap">
 <div class="games-top"><div><span class="kick">Placar e calendário</span><h2 id="gamesHeading">Jogos da <em>rodada.</em></h2><p class="games-intro">Confira os confrontos, horários e resultados das principais competições, com dados da API-Football.</p></div></div>
+
+<div class="br-board" id="brBoard" aria-label="Brasileirão Série A: classificação e jogos por rodada">
+ <div class="br-column">
+  <div class="br-header"><h3>🇧🇷 Classificação</h3><small>Brasileirão Série A 2026</small></div>
+  <div style="overflow-x:auto"><table class="br-table"><thead><tr><th>#</th><th>CLUBE</th><th>PTS</th><th>J</th><th>V</th><th>SG</th><th>GP</th></tr></thead><tbody id="brStandings"><tr><td colspan="7">Carregando classificação...</td></tr></tbody></table></div>
+  <p id="brStandingInfo" class="br-desc">Classificação calculada apenas com os resultados disponíveis na fonte.</p>
+ </div>
+ <div class="br-column">
+  <div class="br-header"><h3>Jogos por rodada</h3><small>2026</small></div>
+  <div class="br-round-nav"><button type="button" id="brPrev" aria-label="Rodada anterior">‹</button><strong id="brRoundLabel">Carregando...</strong><button type="button" id="brNext" aria-label="Próxima rodada">›</button></div>
+  <div id="brRoundGames" aria-live="polite"><div class="br-empty">Carregando partidas...</div></div>
+  <p class="br-desc">Dados de calendário e resultados: OpenFootball. Placar e horários podem estar incompletos; sem atualização ao vivo.</p>
+ </div>
+</div>
+
+<h3 style="color:white;margin:0 0 20px">Outros campeonatos e partidas</h3>
 <div class="games-controls" role="group" aria-label="Período dos jogos">
 <button type="button" class="games-day" data-day="today" aria-pressed="true">Hoje</button>
 <button type="button" class="games-day" data-day="tomorrow" aria-pressed="false">Amanhã</button>
@@ -249,6 +298,47 @@ const secs=['inicio','noticias','sobre','faq'].map($),links=document.querySelect
 addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;$('progress').style.width=(h>0?y/h*100:0)+'%';$('totop').classList.toggle('on',y>700);let cur='inicio';secs.forEach(s=>{if(s.offsetTop-200<=y)cur=s.id});links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur&&!a.dataset.category));tk=false})},{passive:true});
 $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
+
+/* Brasileirão: tabela parcial confiável + rodadas reais do arquivo OpenFootball */
+let brazilFixtures=[],brCurrentRound=38;
+function renderBrasileirao(){
+ const roundRoot=$('brRoundGames'),body=$('brStandings');if(!roundRoot||!body)return;
+ const games=brazilFixtures.filter(g=>g.competition?.name==='Brasileirão Série A');
+ const rounds=[...new Set(games.map(g=>g.round_number).filter(Number.isInteger))].sort((a,b)=>a-b);
+ if(!rounds.length){roundRoot.replaceChildren(el('div','Rodadas ainda não disponíveis.','br-empty'));body.replaceChildren();const tr=el('tr'),td=el('td','Classificação indisponível sem resultados completos.');td.colSpan=7;tr.append(td);body.append(tr);return}
+ if(!rounds.includes(brCurrentRound))brCurrentRound=rounds[rounds.length-1];
+ const current=games.filter(g=>g.round_number===brCurrentRound).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ $('brRoundLabel').textContent=brCurrentRound+'ª RODADA';
+ $('brPrev').disabled=brCurrentRound===rounds[0];
+ $('brNext').disabled=brCurrentRound===rounds[rounds.length-1];
+ roundRoot.replaceChildren();
+ for(const g of current){
+  const line=el('div',undefined,'br-game'),top=el('div',undefined,'br-game-top');
+  const dt=new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,weekday:'short',day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at));
+  top.append(el('span',dt),el('span',g.status==='FT'?'Encerrado':g.time_confirmed?'Programado':'Horário não confirmado'));
+  const match=el('div',undefined,'br-game-teams');
+  const club=(name,crest)=>{const c=el('div',undefined,'br-club');const src=safe(crest);if(src){const im=img(src,'');im.onerror=()=>im.remove();c.append(im)}c.append(el('span',name||'Equipe'));return c;};
+  match.append(club(g.home?.name,g.home?.crest_url));
+  const score=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)?g.home_score+' × '+g.away_score:'– × –';
+  match.append(el('div',score,'br-score'),club(g.away?.name,g.away?.crest_url));line.append(top,match);roundRoot.append(line);
+ }
+ const stats=new Map(),get=(n)=>{if(!stats.has(n))stats.set(n,{team:n,p:0,j:0,v:0,sg:0,gp:0,gc:0});return stats.get(n)};
+ let completed=0;for(const g of games){
+  const home=g.home?.name,away=g.away?.name;if(!home||!away)continue;const h=get(home),a=get(away);
+  if(!Number.isInteger(g.home_score)||!Number.isInteger(g.away_score)||g.status!=='FT')continue;
+  completed++;h.j++;a.j++;h.gp+=g.home_score;h.gc+=g.away_score;a.gp+=g.away_score;a.gc+=g.home_score;
+  if(g.home_score>g.away_score){h.v++;h.p+=3}else if(g.home_score<g.away_score){a.v++;a.p+=3}else{h.p++;a.p++}
+ }
+ body.replaceChildren();
+ const rank=[...stats.values()].map(x=>({...x,sg:x.gp-x.gc})).sort((a,b)=>b.p-a.p||b.v-a.v||b.sg-a.sg||b.gp-a.gp||a.team.localeCompare(b.team,'pt-BR'));
+ for(let i=0;i<rank.length;i++){
+  const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');tr.append(td)}body.append(tr)
+ }
+ $('brStandingInfo').textContent=completed+' partidas com placar confirmado na fonte, de '+games.length+' cadastradas. Classificação parcial calculada com esses resultados; não é a tabela oficial.';
+}
+$('brPrev').addEventListener('click',()=>{brCurrentRound=Math.max(1,brCurrentRound-1);renderBrasileirao()});
+$('brNext').addEventListener('click',()=>{brCurrentRound=Math.min(38,brCurrentRound+1);renderBrasileirao()});
+
 /* Agenda de jogos: consulta um endpoint com cache no Supabase; chave privada nunca vai ao navegador. */
 let fixtures=[],fixturesPeriod='today',fixturesNotice='',fixturesDate=null;
 const fixturesTZ='America/Fortaleza';
@@ -289,7 +379,7 @@ async function loadFixtures(){
  try{
   const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
   if(!r.ok)throw Error('HTTP '+r.status);
-  const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];fixturesNotice=data.notice||'';
+  const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];brazilFixtures=Array.isArray(data.brazil)?data.brazil:[];fixturesNotice=data.notice||'';renderBrasileirao();
   $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Dados: OpenFootball (domínio público). Horários podem estar a confirmar; não são placares ao vivo.';
  }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
  if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){const tomorrow=fixturesDay(Date.now()+86400000),hasTomorrow=fixtures.some(g=>fixturesDay(g.starts_at)===tomorrow);fixturesPeriod=hasTomorrow?'tomorrow':'week';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day===fixturesPeriod)))}
