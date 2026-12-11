@@ -150,11 +150,11 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 <div class="games-controls" role="group" aria-label="Período dos jogos">
 <button type="button" class="games-day" data-day="today" aria-pressed="true">Hoje</button>
 <button type="button" class="games-day" data-day="tomorrow" aria-pressed="false">Amanhã</button>
-<button type="button" class="games-day" data-day="week" aria-pressed="false">Próximos dias</button>
+<button type="button" class="games-day" data-day="week" aria-pressed="false">Próximos dias</button><button type="button" class="games-day" data-day="last" aria-pressed="false">Últimos resultados</button>
 <select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
 </div>
 <div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
-<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados sujeitos à disponibilidade da API-Football.</p>
+<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados: OpenFootball (CC0, domínio público). Atualização periódica; não são placares ao vivo.</p>
 </div></section>
 
 <section class="dark" id="sobre"><div class="wrap"><div class="center rv"><span class="kick" style="color:#c6ff3d">O Giro da Bola</span><h2>Um portal que <em>joga junto</em> com você.</h2><p>Independente, dedicado ao futebol mundial. Matérias revisadas e separação clara entre fatos confirmados e rumores.</p></div>
@@ -258,7 +258,7 @@ function showFixtures(){
  const root=$('gamesBoard'),selector=$('gamesLeague');if(!root||!selector)return;
  root.replaceChildren();
  const today=fixturesDay(Date.now()),tomorrow=fixturesDay(Date.now()+86400000);
- const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:d>=today;});
+ const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:fixturesPeriod==='last'?d<today:d>=today;}).sort((a,b)=>fixturesPeriod==='last'?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
  const names=[...new Set(base.map(g=>g.competition?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const prior=selector.value;selector.replaceChildren();const all=el('option','Todas as competições');all.value='all';selector.append(all);
  for(const name of names){let op=el('option',name);op.value=name;selector.append(op)}
@@ -289,8 +289,9 @@ async function loadFixtures(){
   const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
   if(!r.ok)throw Error('HTTP '+r.status);
   const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];fixturesNotice=data.notice||'';
-  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Fonte: API-Football';
+  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Dados: OpenFootball (domínio público). Não são placares ao vivo.';
  }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
+ if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){fixturesPeriod='last';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day==='last')))}
  showFixtures();
 }
 document.querySelectorAll('.games-day').forEach(b=>b.addEventListener('click',()=>{
