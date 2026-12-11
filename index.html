@@ -98,10 +98,33 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 @media(max-width:960px){.hero-grid,.faq-grid,.cta-box,.nbento{grid-template-columns:1fr}.collage{height:420px}.layout{grid-template-columns:1fr}.side{position:static}.bento{grid-template-columns:1fr 1fr}.nb.k{min-height:340px}.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}.cta-box{padding:40px}.phone{display:none}}
 @media(max-width:620px){.nav .links{display:none}.nav{width:94vw;justify-content:space-between}.grid,.bento{grid-template-columns:1fr}.card.big{flex-direction:column}.card.big .cover{min-height:220px}.stats{gap:24px}.collage{height:340px}.foot{padding:36px;grid-template-columns:1fr}.hero{padding-top:110px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv,.card,.split>*{opacity:1;transform:none}.intro{display:none}}
+
+/* Jogos da rodada */
+.games-section{background:#0b1010;padding:92px 0 100px;border-top:1px solid #ffffff18}
+.games-section .kick{color:#c6ff3d}.games-section h2 em{color:var(--g)}
+.games-top{display:flex;justify-content:space-between;align-items:end;gap:22px;flex-wrap:wrap;margin-bottom:26px}
+.games-intro{margin:12px 0 0;color:#aebbb4;font-size:15px;max-width:680px}
+.games-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
+.games-day{border-radius:999px;border:1px solid #ffffff28;background:#161c19;color:#eee;padding:12px 19px;font-weight:700;transition:.2s}
+.games-day[aria-pressed=true]{background:var(--g);color:#07100a;border-color:var(--g)}
+.games-league{border:1px solid #ffffff28;background:#161c19;color:#fff;border-radius:999px;padding:12px 17px;max-width:100%;min-width:180px}
+.games-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.game-card{border:1px solid #ffffff20;border-radius:22px;background:#131b18;padding:20px;min-width:0}
+.game-tournament{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#bac4bd;font-size:12px;margin-bottom:17px}
+.game-tournament strong{color:#f1f4ed;font-weight:600}
+.game-duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.game-team{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;min-width:0;font-size:14px;font-weight:600}
+.game-team img{height:42px;width:42px;object-fit:contain}
+.game-team span{overflow-wrap:anywhere}
+.game-center{font-size:23px;font-weight:800;white-space:nowrap;color:var(--g);text-align:center}
+.game-time{font-size:12px;color:#aab5ad;text-align:center;margin-top:5px}
+.games-message{padding:35px 20px;border:1px dashed #ffffff33;border-radius:20px;color:#bac4bd;text-align:center;grid-column:1/-1}
+.games-update{color:#aeb7ad;font-size:12px;margin-top:20px}
+@media(max-width:700px){.games-section{padding:65px 0}.games-board{grid-template-columns:1fr}.games-controls{gap:8px}.games-day{padding:11px 14px;font-size:13px}.games-league{width:100%;min-width:0}.game-card{padding:17px}.game-team{font-size:13px}}
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="logo">G</div></div>
 <div class="progress" id="progress"></div>
-<header class="nav" id="nav"><a class="brand" href="#inicio">O GIRO DA <b>BOLA</b></a><nav class="links" aria-label="Navegação"><a href="#inicio" class="on">Início</a><a href="#noticias">Notícias</a><a href="#noticias" data-category="Transferências">Transferências</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a></nav><a class="pill" href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Seguir ↗</a></header>
+<header class="nav" id="nav"><a class="brand" href="#inicio">O GIRO DA <b>BOLA</b></a><nav class="links" aria-label="Navegação"><a href="#inicio" class="on">Início</a><a href="#noticias">Notícias</a><a href="#jogos">Jogos</a><a href="#noticias" data-category="Transferências">Transferências</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a></nav><a class="pill" href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Seguir ↗</a></header>
 <main>
 <section class="hero" id="inicio"><div class="rays"></div><div class="wrap hero-grid">
 <div><span class="eyebrow"><i></i><span id="clock">AO VIVO</span></span>
@@ -119,6 +142,19 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 <div class="chips rv" id="filters"></div>
 <div class="layout"><div><div class="grid" id="articles" aria-live="polite"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><button class="pill dark more" id="more" hidden>Ver mais notícias</button></div>
 <aside class="side rv"><h3><span>🔥</span> Em destaque</h3><div id="trending"></div></aside></div>
+</div></section>
+
+
+<section class="games-section" id="jogos" aria-labelledby="gamesHeading"><div class="wrap">
+<div class="games-top"><div><span class="kick">Placar e calendário</span><h2 id="gamesHeading">Jogos da <em>rodada.</em></h2><p class="games-intro">Confira os confrontos, horários e resultados das principais competições, com dados da API-Football.</p></div></div>
+<div class="games-controls" role="group" aria-label="Período dos jogos">
+<button type="button" class="games-day" data-day="today" aria-pressed="true">Hoje</button>
+<button type="button" class="games-day" data-day="tomorrow" aria-pressed="false">Amanhã</button>
+<button type="button" class="games-day" data-day="week" aria-pressed="false">Próximos dias</button>
+<select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
+</div>
+<div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
+<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados sujeitos à disponibilidade da API-Football.</p>
 </div></section>
 
 <section class="dark" id="sobre"><div class="wrap"><div class="center rv"><span class="kick" style="color:#c6ff3d">O Giro da Bola</span><h2>Um portal que <em>joga junto</em> com você.</h2><p>Independente, dedicado ao futebol mundial. Matérias revisadas e separação clara entre fatos confirmados e rumores.</p></div>
@@ -143,7 +179,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 <div class="phone" id="phone"><div class="ph-h">O GIRO DA <b>BOLA</b></div><div class="ph-c"><small>AGORA</small>O futebol não para. A notícia também não.</div></div></div></div></section>
 </main>
 <footer><div class="foot"><div><div class="big">O GIRO<br>DA <b>BOLA</b></div><p style="color:#8d978f;max-width:340px">Portal independente de notícias de futebol. Não afiliado a clubes ou entidades esportivas.</p></div>
-<div><h5>Navegar</h5><a href="#inicio">Início</a><a href="#noticias">Notícias</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a></div>
+<div><h5>Navegar</h5><a href="#inicio">Início</a><a href="#noticias">Notícias</a><a href="#jogos">Jogos</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a></div>
 <div><h5>Institucional</h5><button data-page="privacy">Privacidade</button><button data-page="terms">Termos de uso</button><button data-page="cookies">Cookies</button><button data-page="contact">Contato</button><button id="preferences">Preferências</button></div>
 <div class="copy"><span>© <span id="year"></span> O Giro da Bola.</span><a href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener" style="display:inline;padding:0">Instagram ↗</a></div></div></footer>
 <dialog id="dialog"><button class="close" aria-label="Fechar">✕</button><div class="dlg"><h2 id="dialogTitle"></h2><div id="articleBody"></div></div></dialog>
@@ -212,5 +248,56 @@ const col=$('collage');if(!RM&&matchMedia('(hover:hover)').matches)addEventListe
 const secs=['inicio','noticias','sobre','faq'].map($),links=document.querySelectorAll('.nav .links a');let tk=false;
 addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;$('progress').style.width=(h>0?y/h*100:0)+'%';$('totop').classList.toggle('on',y>700);let cur='inicio';secs.forEach(s=>{if(s.offsetTop-200<=y)cur=s.id});links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur&&!a.dataset.category));tk=false})},{passive:true});
 $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
+/* Agenda de jogos: consulta um endpoint com cache no Supabase; chave privada nunca vai ao navegador. */
+let fixtures=[],fixturesPeriod='today',fixturesNotice='',fixturesDate=null;
+const fixturesTZ='America/Fortaleza';
+const fixturesDay=v=>new Intl.DateTimeFormat('en-CA',{timeZone:fixturesTZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));
+const fixtureStatus=v=>({FT:'Encerrado',AET:'Após prorrogação',PEN:'Pênaltis',HT:'Intervalo',PST:'Adiado',CANC:'Cancelado',SUSP:'Suspenso',NS:'Agendado',LIVE:'Ao vivo', '1H':'Ao vivo','2H':'Ao vivo'}[v]||v||'Agendado');
+function showFixtures(){
+ const root=$('gamesBoard'),selector=$('gamesLeague');if(!root||!selector)return;
+ root.replaceChildren();
+ const today=fixturesDay(Date.now()),tomorrow=fixturesDay(Date.now()+86400000);
+ const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:d>=today;});
+ const names=[...new Set(base.map(g=>g.competition?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const prior=selector.value;selector.replaceChildren();const all=el('option','Todas as competições');all.value='all';selector.append(all);
+ for(const name of names){let op=el('option',name);op.value=name;selector.append(op)}
+ selector.value=names.includes(prior)?prior:'all';
+ const games=base.filter(g=>selector.value==='all'||g.competition?.name===selector.value).slice(0,48);
+ if(!games.length){
+  const msg=el('div',fixtures.length?'Sem partidas disponíveis nesse período.':'Ainda não recebemos partidas atualizadas para exibir.','games-message');
+  root.append(msg);
+  if(fixturesNotice){const p=el('p',fixturesNotice,'games-update');root.append(p)}
+  return;
+ }
+ for(const g of games){
+  const card=el('article',undefined,'game-card');
+  const top=el('div',undefined,'game-tournament');
+  top.append(el('strong',g.competition?.name||'Futebol'),el('span',fixtureStatus(g.status)));
+  const duel=el('div',undefined,'game-duel');
+  const team=(club)=>{let n=el('div',undefined,'game-team'),u=safe(club?.crest_url);if(u){let pic=img(u,'Escudo '+(club?.name||''));pic.onerror=()=>pic.remove();n.append(pic)}n.append(el('span',club?.name||'Equipe'));return n};
+  duel.append(team(g.home));
+  const mid=el('div');const scored=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score);
+  mid.append(el('div',scored?g.home_score+' × '+g.away_score:'×','game-center'));
+  mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(g.starts_at)),'game-time'));
+  duel.append(mid,team(g.away));
+  card.append(top,duel);root.append(card);
+ }
+}
+async function loadFixtures(){
+ try{
+  const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];fixturesNotice=data.notice||'';
+  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Fonte: API-Football';
+ }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
+ showFixtures();
+}
+document.querySelectorAll('.games-day').forEach(b=>b.addEventListener('click',()=>{
+ fixturesPeriod=b.dataset.day;document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));showFixtures();
+}));
+$('gamesLeague').addEventListener('change',showFixtures);
+loadFixtures();setInterval(loadFixtures,5*60*1000);
+
 load();
 </script></body></html>
