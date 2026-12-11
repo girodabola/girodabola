@@ -187,7 +187,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
  <div class="br-column">
   <div class="br-header"><h3>🇧🇷 Classificação</h3><small>Brasileirão Série A 2026</small></div>
   <div style="overflow-x:auto"><table class="br-table"><thead><tr><th>#</th><th>CLUBE</th><th>PTS</th><th>J</th><th>V</th><th>SG</th><th>GP</th></tr></thead><tbody id="brStandings"><tr><td colspan="7">Carregando classificação...</td></tr></tbody></table></div>
-  <p id="brStandingInfo" class="br-desc">Classificação calculada apenas com os resultados disponíveis na fonte.</p>
+  <p id="brStandingInfo" class="br-desc">Classificação calculada apenas com os resultados disponíveis na fonte.</p><p class="br-desc"><a href="https://commons.wikimedia.org/wiki/File:Red_Bull_Bragantino.svg" target="_blank" rel="noopener noreferrer">Escudo do RB Bragantino: Red Bull Bragantino / Wikimedia Commons (CC BY-SA 4.0 conforme a ficha do arquivo)</a>.</p>
  </div>
  <div class="br-column">
   <div class="br-header"><h3>Jogos por rodada</h3><small>2026</small></div>
@@ -302,6 +302,23 @@ $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
 
 const clubFallback=name=>el('span',String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase(),'club-icon-fallback');
+function clubBadge(name,crest){
+ const src=safe(crest);if(!src)return clubFallback(name);
+ const urls=[src];
+ try{
+  const u=new URL(src);
+  if(['thumb.wikimedia.org','upload.wikimedia.org'].includes(u.hostname)){
+   const m=u.pathname.match(/^\/wikipedia\/commons\/thumb\/([a-f0-9]\/[^/]+\/[^/]+)\//i);
+   if(m)urls.push('https://upload.wikimedia.org/wikipedia/commons/'+m[1]);
+  }
+ }catch{}
+ const pic=img(urls[0],'Escudo de '+(name||'equipe'));let i=0;
+ pic.onerror=()=>{if(++i<urls.length){pic.src=urls[i]}else{pic.onerror=null;pic.replaceWith(clubFallback(name))}};
+ return pic;
+}
+const confirmedScore=g=>g.home_score!==null&&g.home_score!==undefined&&g.home_score!==''&&g.away_score!==null&&g.away_score!==undefined&&g.away_score!==''&&Number.isInteger(Number(g.home_score))&&Number.isInteger(Number(g.away_score))&&Number(g.home_score)>=0&&Number(g.away_score)>=0&&!['NS','PST','CANC','TBD'].includes(g.status);
+const scoreText=g=>confirmedScore(g)?Number(g.home_score)+' × '+Number(g.away_score):'×';
+const matchStatus=g=>g.status==='NS'&&new Date(g.starts_at).getTime()<Date.now()?'Placar não disponível':fixtureStatus(g.status);
 /* Brasileirão: tabela parcial confiável + rodadas reais do arquivo OpenFootball */
 let brazilFixtures=[],brCurrentRound=38;
 function renderBrasileirao(){
@@ -318,19 +335,20 @@ function renderBrasileirao(){
  for(const g of current){
   const line=el('div',undefined,'br-game'),top=el('div',undefined,'br-game-top');
   const dt=new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,weekday:'short',day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at));
-  top.append(el('span',dt),el('span',g.status==='FT'?'Encerrado':g.time_confirmed?'Programado':'Horário não confirmado'));
+  top.append(el('span',dt),el('span',g.status==='NS'&&new Date(g.starts_at).getTime()>=Date.now()&&!g.time_confirmed?'Horário a confirmar':matchStatus(g)));
   const match=el('div',undefined,'br-game-teams');
-  const club=(name,crest)=>{const c=el('div',undefined,'br-club');const src=safe(crest);if(src){const im=img(src,'Escudo do '+name);im.onerror=()=>im.replaceWith(clubFallback(name));c.append(im)}else c.append(clubFallback(name));c.append(el('span',name||'Equipe'));return c;};
+  const club=(name,crest)=>{const c=el('div',undefined,'br-club');c.append(clubBadge(name,crest),el('span',name||'Equipe'));return c;};
   match.append(club(g.home?.name,g.home?.crest_url));
-  const score=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)?g.home_score+' × '+g.away_score:'– × –';
-  match.append(el('div',score,'br-score'),club(g.away?.name,g.away?.crest_url));line.append(top,match);roundRoot.append(line);
+  const score=scoreText(g);
+  const scoreNode=el('div',score,'br-score');scoreNode.setAttribute('aria-label',confirmedScore(g)?'Placar '+score:'Sem placar confirmado');match.append(scoreNode,club(g.away?.name,g.away?.crest_url));line.append(top,match);roundRoot.append(line);
  }
  const stats=new Map(),get=(n)=>{if(!stats.has(n))stats.set(n,{team:n,p:0,j:0,v:0,sg:0,gp:0,gc:0});return stats.get(n)};
  let completed=0;for(const g of games){
   const home=g.home?.name,away=g.away?.name;if(!home||!away)continue;const h=get(home),a=get(away);
-  if(!Number.isInteger(g.home_score)||!Number.isInteger(g.away_score)||g.status!=='FT')continue;
-  completed++;h.j++;a.j++;h.gp+=g.home_score;h.gc+=g.away_score;a.gp+=g.away_score;a.gc+=g.home_score;
-  if(g.home_score>g.away_score){h.v++;h.p+=3}else if(g.home_score<g.away_score){a.v++;a.p+=3}else{h.p++;a.p++}
+  if(!confirmedScore(g)||g.status!=='FT')continue;
+  const hs=Number(g.home_score),as=Number(g.away_score);
+  completed++;h.j++;a.j++;h.gp+=hs;h.gc+=as;a.gp+=as;a.gc+=hs;
+  if(hs>as){h.v++;h.p+=3}else if(hs<as){a.v++;a.p+=3}else{h.p++;a.p++}
  }
  body.replaceChildren();
  const rank=[...stats.values()].map(x=>({...x,sg:x.gp-x.gc})).sort((a,b)=>b.p-a.p||b.v-a.v||b.sg-a.sg||b.gp-a.gp||a.team.localeCompare(b.team,'pt-BR'));
@@ -338,11 +356,11 @@ function renderBrasileirao(){
  for(let i=0;i<rank.length;i++){
   const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){
    let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');
-   if(j===1){td.replaceChildren();const item=el('div',undefined,'br-team-info'),src=safe(badgeByName.get(t.team));if(src){const badge=img(src,'Escudo do '+t.team);badge.onerror=()=>badge.replaceWith(clubFallback(t.team));item.append(badge)}else item.append(clubFallback(t.team));item.append(el('span',t.team));td.append(item)}
+   if(j===1){td.replaceChildren();const item=el('div',undefined,'br-team-info');item.append(clubBadge(t.team,badgeByName.get(t.team)),el('span',t.team));td.append(item)}
    tr.append(td)
   }body.append(tr)
  }
- $('brStandingInfo').textContent=completed+' partidas com placar confirmado de '+games.length+'. '+(completed===games.length?'Classificação calculada a partir de todos os placares disponíveis.':'Classificação parcial: alguns resultados ainda não foram informados.')+' Não considera eventuais punições ou critérios administrativos.';
+ $('brStandingInfo').textContent=completed+' partidas com placar confirmado de '+games.length+'. '+(completed===games.length?'Classificação calculada a partir de todos os placares disponíveis.':'Classificação parcial: alguns resultados ainda não foram informados.')+' Não considera eventuais punições ou critérios administrativos. Escudos: Wikimedia Commons (quando disponíveis); marcas pertencem aos respectivos titulares.';
 }
 $('brPrev').addEventListener('click',()=>{brCurrentRound=Math.max(1,brCurrentRound-1);renderBrasileirao()});
 $('brNext').addEventListener('click',()=>{brCurrentRound=Math.min(38,brCurrentRound+1);renderBrasileirao()});
@@ -374,10 +392,10 @@ function showFixtures(){
   const top=el('div',undefined,'game-tournament');
   top.append(el('strong',g.competition?.name||'Futebol'),el('span',new Date(g.starts_at)<new Date()&&g.status==='NS'?'Placar não disponível':fixtureStatus(g.status)));
   const duel=el('div',undefined,'game-duel');
-  const team=(club)=>{let n=el('div',undefined,'game-team'),u=safe(club?.crest_url);if(u){let pic=img(u,'Escudo '+(club?.name||''));pic.onerror=()=>pic.replaceWith(clubFallback(club?.name));n.append(pic)}else n.append(clubFallback(club?.name));n.append(el('span',club?.name||'Equipe'));return n};
+  const team=(club)=>{let n=el('div',undefined,'game-team');n.append(clubBadge(club?.name,club?.crest_url),el('span',club?.name||'Equipe'));return n};
   duel.append(team(g.home));
-  const mid=el('div');const scored=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score);
-  mid.append(el('div',scored?g.home_score+' × '+g.away_score:'×','game-center'));
+  const mid=el('div');const scored=confirmedScore(g);
+  const scoreNode=el('div',scoreText(g),'game-center');scoreNode.setAttribute('aria-label',scored?'Placar '+scoreText(g):'Sem placar confirmado');mid.append(scoreNode);
   mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at))+(g.time_confirmed?'':' • Horário a confirmar'),'game-time'));
   duel.append(mid,team(g.away));
   card.append(top,duel);root.append(card);
