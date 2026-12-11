@@ -154,7 +154,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 <select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
 </div>
 <div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
-<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados: OpenFootball (CC0, domínio público). Atualização periódica; não são placares ao vivo.</p>
+<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados: OpenFootball (CC0, domínio público). Atualização periódica; os horários e resultados podem estar incompletos. Não são placares ao vivo.</p>
 </div></section>
 
 <section class="dark" id="sobre"><div class="wrap"><div class="center rv"><span class="kick" style="color:#c6ff3d">O Giro da Bola</span><h2>Um portal que <em>joga junto</em> com você.</h2><p>Independente, dedicado ao futebol mundial. Matérias revisadas e separação clara entre fatos confirmados e rumores.</p></div>
@@ -258,7 +258,7 @@ function showFixtures(){
  const root=$('gamesBoard'),selector=$('gamesLeague');if(!root||!selector)return;
  root.replaceChildren();
  const today=fixturesDay(Date.now()),tomorrow=fixturesDay(Date.now()+86400000);
- const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:fixturesPeriod==='last'?d<today:d>=today;}).sort((a,b)=>fixturesPeriod==='last'?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
+ const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:fixturesPeriod==='last'?d<today&&['FT','AET','PEN'].includes(g.status):d>=today;}).sort((a,b)=>fixturesPeriod==='last'?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
  const names=[...new Set(base.map(g=>g.competition?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const prior=selector.value;selector.replaceChildren();const all=el('option','Todas as competições');all.value='all';selector.append(all);
  for(const name of names){let op=el('option',name);op.value=name;selector.append(op)}
@@ -273,13 +273,13 @@ function showFixtures(){
  for(const g of games){
   const card=el('article',undefined,'game-card');
   const top=el('div',undefined,'game-tournament');
-  top.append(el('strong',g.competition?.name||'Futebol'),el('span',fixtureStatus(g.status)));
+  top.append(el('strong',g.competition?.name||'Futebol'),el('span',new Date(g.starts_at)<new Date()&&g.status==='NS'?'Resultado não informado':fixtureStatus(g.status)));
   const duel=el('div',undefined,'game-duel');
   const team=(club)=>{let n=el('div',undefined,'game-team'),u=safe(club?.crest_url);if(u){let pic=img(u,'Escudo '+(club?.name||''));pic.onerror=()=>pic.remove();n.append(pic)}n.append(el('span',club?.name||'Equipe'));return n};
   duel.append(team(g.home));
   const mid=el('div');const scored=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score);
   mid.append(el('div',scored?g.home_score+' × '+g.away_score:'×','game-center'));
-  mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(g.starts_at)),'game-time'));
+  mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at))+(g.time_confirmed?'':' • Horário a confirmar'),'game-time'));
   duel.append(mid,team(g.away));
   card.append(top,duel);root.append(card);
  }
@@ -289,9 +289,9 @@ async function loadFixtures(){
   const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
   if(!r.ok)throw Error('HTTP '+r.status);
   const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];fixturesNotice=data.notice||'';
-  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Dados: OpenFootball (domínio público). Não são placares ao vivo.';
+  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Dados: OpenFootball (domínio público). Horários podem estar a confirmar; não são placares ao vivo.';
  }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
- if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){fixturesPeriod='last';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day==='last')))}
+ if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){const tomorrow=fixturesDay(Date.now()+86400000),hasTomorrow=fixtures.some(g=>fixturesDay(g.starts_at)===tomorrow);fixturesPeriod=hasTomorrow?'tomorrow':'week';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day===fixturesPeriod)))}
  showFixtures();
 }
 document.querySelectorAll('.games-day').forEach(b=>b.addEventListener('click',()=>{
