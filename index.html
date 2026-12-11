@@ -154,6 +154,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 .br-empty{padding:24px;text-align:center;color:#66796d}
 @media(max-width:850px){.br-board{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media(max-width:420px){.br-table{font-size:11px}.br-table td{padding:10px 2px}.br-table th{padding:10px 2px;font-size:9px}.br-header{padding:18px 14px 11px}.br-desc{padding:0 14px 18px}.br-game{padding:12px}.br-game-teams{grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);font-size:11px}.br-score{font-size:15px}}
+.br-team-info{display:flex;align-items:center;gap:8px;min-width:0}.br-team-info img{width:25px;height:25px;object-fit:contain;flex-shrink:0}.br-team-info span{overflow-wrap:anywhere}@media(max-width:420px){.br-team-info{gap:5px}.br-team-info img{width:19px;height:19px}}
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="logo">G</div></div>
 <div class="progress" id="progress"></div>
@@ -191,7 +192,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
   <div class="br-header"><h3>Jogos por rodada</h3><small>2026</small></div>
   <div class="br-round-nav"><button type="button" id="brPrev" aria-label="Rodada anterior">‹</button><strong id="brRoundLabel">Carregando...</strong><button type="button" id="brNext" aria-label="Próxima rodada">›</button></div>
   <div id="brRoundGames" aria-live="polite"><div class="br-empty">Carregando partidas...</div></div>
-  <p class="br-desc">Calendário: OpenFootball. Resultados do Brasileirão 2026: Football-Data.co.uk. Não são placares ao vivo.</p>
+  <p class="br-desc">Calendário: OpenFootball. Resultados do Brasileirão 2026: Football-Data.co.uk. Escudos: Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/Category:Association_football_logos_of_Brazil" target="_blank" rel="noopener" style="text-decoration:underline">Arquivos e licenças</a>. As marcas pertencem aos clubes; não são placares ao vivo.</p>
  </div>
 </div>
 
@@ -331,8 +332,13 @@ function renderBrasileirao(){
  }
  body.replaceChildren();
  const rank=[...stats.values()].map(x=>({...x,sg:x.gp-x.gc})).sort((a,b)=>b.p-a.p||b.v-a.v||b.sg-a.sg||b.gp-a.gp||a.team.localeCompare(b.team,'pt-BR'));
+ const badgeByName=new Map();for(const g of games){if(g.home?.name&&g.home?.crest_url)badgeByName.set(g.home.name,g.home.crest_url);if(g.away?.name&&g.away?.crest_url)badgeByName.set(g.away.name,g.away.crest_url)}
  for(let i=0;i<rank.length;i++){
-  const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');tr.append(td)}body.append(tr)
+  const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){
+   let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');
+   if(j===1){td.replaceChildren();const item=el('div',undefined,'br-team-info'),src=safe(badgeByName.get(t.team));if(src){const badge=img(src,'Escudo do '+t.team);badge.onerror=()=>badge.remove();item.append(badge)}item.append(el('span',t.team));td.append(item)}
+   tr.append(td)
+  }body.append(tr)
  }
  $('brStandingInfo').textContent=completed+' partidas com placar confirmado de '+games.length+'. '+(completed===games.length?'Classificação calculada a partir de todos os placares disponíveis.':'Classificação parcial: alguns resultados ainda não foram informados.')+' Não considera eventuais punições ou critérios administrativos.';
 }
