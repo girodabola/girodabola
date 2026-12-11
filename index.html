@@ -155,6 +155,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 @media(max-width:850px){.br-board{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media(max-width:420px){.br-table{font-size:11px}.br-table td{padding:10px 2px}.br-table th{padding:10px 2px;font-size:9px}.br-header{padding:18px 14px 11px}.br-desc{padding:0 14px 18px}.br-game{padding:12px}.br-game-teams{grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);font-size:11px}.br-score{font-size:15px}}
 .br-team-info{display:flex;align-items:center;gap:8px;min-width:0}.br-team-info img{width:25px;height:25px;object-fit:contain;flex-shrink:0}.br-team-info span{overflow-wrap:anywhere}@media(max-width:420px){.br-team-info{gap:5px}.br-team-info img{width:19px;height:19px}}
+.club-icon-fallback{display:inline-flex;justify-content:center;align-items:center;width:27px;height:27px;min-width:27px;border-radius:50%;background:#e4efe8;color:#12633d;font-size:9px;font-weight:900;line-height:1}
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="logo">G</div></div>
 <div class="progress" id="progress"></div>
@@ -300,6 +301,7 @@ addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{c
 $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
 
+const clubFallback=name=>el('span',String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase(),'club-icon-fallback');
 /* Brasileirão: tabela parcial confiável + rodadas reais do arquivo OpenFootball */
 let brazilFixtures=[],brCurrentRound=38;
 function renderBrasileirao(){
@@ -318,7 +320,7 @@ function renderBrasileirao(){
   const dt=new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,weekday:'short',day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at));
   top.append(el('span',dt),el('span',g.status==='FT'?'Encerrado':g.time_confirmed?'Programado':'Horário não confirmado'));
   const match=el('div',undefined,'br-game-teams');
-  const club=(name,crest)=>{const c=el('div',undefined,'br-club');const src=safe(crest);if(src){const im=img(src,'');im.onerror=()=>im.remove();c.append(im)}c.append(el('span',name||'Equipe'));return c;};
+  const club=(name,crest)=>{const c=el('div',undefined,'br-club');const src=safe(crest);if(src){const im=img(src,'Escudo do '+name);im.onerror=()=>im.replaceWith(clubFallback(name));c.append(im)}else c.append(clubFallback(name));c.append(el('span',name||'Equipe'));return c;};
   match.append(club(g.home?.name,g.home?.crest_url));
   const score=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)?g.home_score+' × '+g.away_score:'– × –';
   match.append(el('div',score,'br-score'),club(g.away?.name,g.away?.crest_url));line.append(top,match);roundRoot.append(line);
@@ -336,7 +338,7 @@ function renderBrasileirao(){
  for(let i=0;i<rank.length;i++){
   const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){
    let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');
-   if(j===1){td.replaceChildren();const item=el('div',undefined,'br-team-info'),src=safe(badgeByName.get(t.team));if(src){const badge=img(src,'Escudo do '+t.team);badge.onerror=()=>badge.remove();item.append(badge)}item.append(el('span',t.team));td.append(item)}
+   if(j===1){td.replaceChildren();const item=el('div',undefined,'br-team-info'),src=safe(badgeByName.get(t.team));if(src){const badge=img(src,'Escudo do '+t.team);badge.onerror=()=>badge.replaceWith(clubFallback(t.team));item.append(badge)}else item.append(clubFallback(t.team));item.append(el('span',t.team));td.append(item)}
    tr.append(td)
   }body.append(tr)
  }
@@ -372,7 +374,7 @@ function showFixtures(){
   const top=el('div',undefined,'game-tournament');
   top.append(el('strong',g.competition?.name||'Futebol'),el('span',new Date(g.starts_at)<new Date()&&g.status==='NS'?'Placar não disponível':fixtureStatus(g.status)));
   const duel=el('div',undefined,'game-duel');
-  const team=(club)=>{let n=el('div',undefined,'game-team'),u=safe(club?.crest_url);if(u){let pic=img(u,'Escudo '+(club?.name||''));pic.onerror=()=>pic.remove();n.append(pic)}n.append(el('span',club?.name||'Equipe'));return n};
+  const team=(club)=>{let n=el('div',undefined,'game-team'),u=safe(club?.crest_url);if(u){let pic=img(u,'Escudo '+(club?.name||''));pic.onerror=()=>pic.replaceWith(clubFallback(club?.name));n.append(pic)}else n.append(clubFallback(club?.name));n.append(el('span',club?.name||'Equipe'));return n};
   duel.append(team(g.home));
   const mid=el('div');const scored=Number.isInteger(g.home_score)&&Number.isInteger(g.away_score);
   mid.append(el('div',scored?g.home_score+' × '+g.away_score:'×','game-center'));
