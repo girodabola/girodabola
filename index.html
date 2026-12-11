@@ -191,7 +191,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
   <div class="br-header"><h3>Jogos por rodada</h3><small>2026</small></div>
   <div class="br-round-nav"><button type="button" id="brPrev" aria-label="Rodada anterior">‹</button><strong id="brRoundLabel">Carregando...</strong><button type="button" id="brNext" aria-label="Próxima rodada">›</button></div>
   <div id="brRoundGames" aria-live="polite"><div class="br-empty">Carregando partidas...</div></div>
-  <p class="br-desc">Dados de calendário e resultados: OpenFootball. Placar e horários podem estar incompletos; sem atualização ao vivo.</p>
+  <p class="br-desc">Calendário: OpenFootball. Resultados do Brasileirão 2026: Football-Data.co.uk. Não são placares ao vivo.</p>
  </div>
 </div>
 
@@ -203,7 +203,7 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 <select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
 </div>
 <div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
-<p id="gamesUpdated" class="games-update">Horários de Brasília • Dados: OpenFootball (CC0, domínio público). Atualização periódica; os horários e resultados podem estar incompletos. Não são placares ao vivo.</p>
+<p id="gamesUpdated" class="games-update">Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Não são placares ao vivo.</p>
 </div></section>
 
 <section class="dark" id="sobre"><div class="wrap"><div class="center rv"><span class="kick" style="color:#c6ff3d">O Giro da Bola</span><h2>Um portal que <em>joga junto</em> com você.</h2><p>Independente, dedicado ao futebol mundial. Matérias revisadas e separação clara entre fatos confirmados e rumores.</p></div>
@@ -334,7 +334,7 @@ function renderBrasileirao(){
  for(let i=0;i<rank.length;i++){
   const t=rank[i],tr=el('tr');for(const [j,v] of [i+1,t.team,t.p,t.j,t.v,t.sg,t.gp].entries()){let td=el('td',String(v),j===0?'br-rank':j===2?'br-points':'');tr.append(td)}body.append(tr)
  }
- $('brStandingInfo').textContent=completed+' partidas com placar confirmado na fonte, de '+games.length+' cadastradas. Classificação parcial calculada com esses resultados; não é a tabela oficial.';
+ $('brStandingInfo').textContent=completed+' partidas com placar confirmado de '+games.length+'. '+(completed===games.length?'Classificação calculada a partir de todos os placares disponíveis.':'Classificação parcial: alguns resultados ainda não foram informados.')+' Não considera eventuais punições ou critérios administrativos.';
 }
 $('brPrev').addEventListener('click',()=>{brCurrentRound=Math.max(1,brCurrentRound-1);renderBrasileirao()});
 $('brNext').addEventListener('click',()=>{brCurrentRound=Math.min(38,brCurrentRound+1);renderBrasileirao()});
@@ -347,7 +347,7 @@ const fixtureStatus=v=>({FT:'Encerrado',AET:'Após prorrogação',PEN:'Pênaltis
 function showFixtures(){
  const root=$('gamesBoard'),selector=$('gamesLeague');if(!root||!selector)return;
  root.replaceChildren();
- const existingInfo=$('brasilHelp');if(existingInfo)existingInfo.remove();if(fixturesPeriod==='brasil'){const note=el('p','O Brasileirão 2026 está no painel acima, com navegação pelas 38 rodadas. Os resultados disponíveis na fonte aparecem na classificação parcial.','games-update');note.id='brasilHelp';root.before(note)}
+ const existingInfo=$('brasilHelp');if(existingInfo)existingInfo.remove();if(fixturesPeriod==='brasil'){const note=el('p','O Brasileirão 2026 está no painel acima, com navegação pelas 38 rodadas. Os placares confirmados aparecem na tabela e são usados no cálculo da classificação.','games-update');note.id='brasilHelp';root.before(note)}
  const today=fixturesDay(Date.now()),tomorrow=fixturesDay(Date.now()+86400000);
  const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='brasil'?g.competition?.name==='Brasileirão Série A':fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:fixturesPeriod==='last'?d<today&&['FT','AET','PEN'].includes(g.status):d>=today;}).sort((a,b)=>(fixturesPeriod==='last'||fixturesPeriod==='brasil')?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
  const names=[...new Set(base.map(g=>g.competition?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -380,7 +380,7 @@ async function loadFixtures(){
   const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
   if(!r.ok)throw Error('HTTP '+r.status);
   const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];brazilFixtures=Array.isArray(data.brazil)?data.brazil:[];fixturesNotice=data.notice||'';renderBrasileirao();
-  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Dados: OpenFootball (domínio público). Horários podem estar a confirmar; não são placares ao vivo.';
+  $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Sem atualização ao vivo.';
  }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
  if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){const tomorrow=fixturesDay(Date.now()+86400000),hasTomorrow=fixtures.some(g=>fixturesDay(g.starts_at)===tomorrow);fixturesPeriod=hasTomorrow?'tomorrow':'week';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day===fixturesPeriod)))}
  showFixtures();
