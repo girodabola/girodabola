@@ -2,8 +2,17 @@
 const BASE=Deno.env.get("SUPABASE_URL")||"";
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const HEAD={"apikey":SERVICE,"Authorization":"Bearer "+SERVICE,"Content-Type":"application/json"};
-const CORS={"Access-Control-Allow-Origin":"https://girodabola.github.io","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"content-type,apikey,authorization","Cache-Control":"public,max-age=120"};
-const respond=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json"}});
+const CORS={"Access-Control-Allow-Origin":"https://girodabola.github.io","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"content-type,apikey,authorization","X-Content-Type-Options":"nosniff"};
+const respond=(data:unknown,status=200,cacheable=false)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":cacheable?"public, max-age=120":"no-store"}});
+const EXPECTED_TOKEN_HASH="393a780e64bf1c97995e841f5d51f779b65115e13c6ff766b316d1b75c77ad42";
+async function validAutomationToken(req:Request){
+ const token=req.headers.get("x-football-automation-token")||"";
+ if(!/^[a-f0-9]{64}$/.test(token))return false;
+ const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)));
+ const hash=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ let mismatch=0;for(let i=0;i<64;i++)mismatch|=hash.charCodeAt(i)^EXPECTED_TOKEN_HASH.charCodeAt(i);
+ return mismatch===0;
+}
 async function db(path:string,opt:RequestInit={}){
  const r=await fetch(BASE+"/rest/v1/"+path,{...opt,headers:{...HEAD,...opt.headers},signal:AbortSignal.timeout(16000)});
  if(!r.ok)throw Error("db_"+r.status+"_"+path.slice(0,32));
@@ -184,37 +193,47 @@ async function importOpenFootball(){
 }
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
+ if(req.method==="POST"){
+  if(!await validAutomationToken(req))return respond({error:"Acesso negado"},403);
+  if(!BASE||!SERVICE)return respond({error:"Banco indisponível"},503);
+  try{
+   const state=await db("fixture_refresh_state?select=last_attempt_at,last_success_at,last_error&id=eq.true&limit=1");
+   const last=state[0],minimum=last?.last_error?10*60000:55*60000;
+   if(!last)return respond({error:"Estado de sincronização indisponível"},503);
+   if(last.last_attempt_at&&Date.now()-new Date(last.last_attempt_at).getTime()<minimum)return respond({ok:true,skipped:true,reason:"intervalo mínimo"});
+   const cond=new URLSearchParams({id:"eq.true"});
+   if(last.last_attempt_at)cond.append("last_attempt_at","eq."+last.last_attempt_at);
+   else cond.append("last_attempt_at","is.null");
+   const claimed=await db("fixture_refresh_state?"+cond,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({last_attempt_at:new Date().toISOString()})});
+   if(!claimed.length)return respond({ok:true,skipped:true,reason:"sincronização em andamento"});
+   try{
+    const result=await importOpenFootball();
+    const notice=result.failures.length?"Algumas ligas indisponíveis: "+result.failures.map(x=>x.split(":")[0]).join(", "):null;
+    await db("fixture_refresh_state?id=eq.true",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(notice?{last_error:notice}:{last_success_at:new Date().toISOString(),last_error:null})});
+    return respond({ok:!notice,count:result.count,partial:!!notice},notice?502:200);
+   }catch(e){
+    console.error("fixtures_refresh_failed",String(e).slice(0,220));
+    await db("fixture_refresh_state?id=eq.true",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({last_error:"Falha na sincronização; consulte os logs."})});
+    return respond({error:"Falha na sincronização"},502);
+   }
+  }catch(e){console.error("fixtures_refresh_state_failed",String(e).slice(0,220));return respond({error:"Sincronização indisponível"},503);}
+ }
  if(req.method!=="GET")return respond({error:"Método inválido"},405);
  if(!BASE||!SERVICE)return respond({games:[],error:"Banco indisponível"},503);
- let notice="";
  try{
-  const state=await db("fixture_refresh_state?select=last_attempt_at,last_success_at,last_error&id=eq.true&limit=1");
-  const last=state[0],minimum=last?.last_error?10*60000:55*60000;
-  const stale=!last?.last_attempt_at||Date.now()-new Date(last.last_attempt_at).getTime()>=minimum;
-  if(stale){
-   const cond=new URLSearchParams({id:"eq.true"});
-   if(last?.last_attempt_at)cond.append("last_attempt_at","eq."+last.last_attempt_at);
-   else cond.append("last_attempt_at","is.null");
-   const claimed=await db("fixture_refresh_state?"+cond,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({last_attempt_at:new Date().toISOString(),last_error:null})});
-   if(claimed.length){
-    try{const result=await importOpenFootball();if(result.failures.length)notice="Algumas ligas indisponíveis: "+result.failures.map(x=>x.split(":")[0]).join(", ");}
-    catch(e){notice=String(e).slice(0,220);}
-    await db("fixture_refresh_state?id=eq.true",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(notice?{last_error:notice}:{last_success_at:new Date().toISOString(),last_error:null})});
-   }
-  }
   const start=new Date(Date.now()-30*86400000).toISOString(),end=new Date(Date.now()+60*86400000).toISOString();
   const params=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",published:"eq.true",order:"starts_at.asc",limit:"900"});
   params.append("starts_at","gte."+start);
   params.append("starts_at","lt."+end);
   const games=await db("matches?"+params);
   // Brasileirão da temporada mais recente cadastrada (não fixa o ano).
-  const brComp=await db("competitions?select=id,season&name=eq."+encodeURIComponent("Brasileirão Série A")+"&order=season.desc&limit=1");
+  const brComp=await db("competitions?select=id,season&name=eq."+encodeURIComponent("Brasileirão Série A")+"&published=eq.true&order=season.desc&limit=1");
   let brazil:any[]=[];
   if(brComp[0]){
    const brParams=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",competition_id:"eq."+brComp[0].id,order:"starts_at.asc",limit:"450",published:"eq.true"});
    brazil=await db("matches?"+brParams);
   }
   const info=await db("fixture_refresh_state?select=last_success_at,last_error&id=eq.true&limit=1");
-  return respond({games,brazil,brazil_season:brComp[0]?.season||null,updated_at:info[0]?.last_success_at||null,notice:notice||info[0]?.last_error||null,source:"OpenFootball (domínio público)",live:false});
- }catch(e){return respond({games:[],error:"Jogos temporariamente indisponíveis",detail:String(e).slice(0,120)},503);}
+  return respond({games,brazil,brazil_season:brComp[0]?.season||null,updated_at:info[0]?.last_success_at||null,notice:info[0]?.last_error?"Algumas informações podem estar desatualizadas.":null,source:"OpenFootball (domínio público)",live:false},200,true);
+ }catch(e){console.error("fixtures_read_failed",String(e).slice(0,220));return respond({games:[],error:"Jogos temporariamente indisponíveis"},503);}
 });
