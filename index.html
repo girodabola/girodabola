@@ -408,7 +408,7 @@ function showFixtures(){
 }
 async function loadFixtures(){
  try{
-  const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'no-store'});
+  const r=await fetch('https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public',{signal:AbortSignal.timeout(25000),cache:'default'});
   if(!r.ok)throw Error('HTTP '+r.status);
   const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];brazilFixtures=Array.isArray(data.brazil)?data.brazil:[];fixturesNotice=data.notice||'';renderBrasileirao();
   $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Sem atualização ao vivo.';
