@@ -1,0 +1,51 @@
+name: Sincronizar Cloudflare Giro
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '13 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/**'
+      - 'privacidade/**'
+      - 'images/**'
+      - 'ads.txt'
+      - 'robots.txt'
+      - '.github/workflows/cloudflare-sync.yml'
+permissions:
+  contents: write
+concurrency:
+  group: giro-cloudflare-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Atualizar branch de validação sem sobrescrever histórico
+        run: |
+          git config user.name 'giro-cloudflare-sync[bot]'
+          git config user.email 'giro-cloudflare-sync[bot]@users.noreply.github.com'
+          git fetch origin main feat/010-cloudflare-preview
+          git switch -c cloudflare-sync-local --track origin/feat/010-cloudflare-preview
+          git merge --no-edit origin/main
+          node scripts/build-cloudflare-preview.cjs
+          digest=$(find _site/noticias -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          if [ "$(cat .cloudflare-refresh 2>/dev/null || true)" != "$digest" ]; then
+            printf '%s\n' "$digest" > .cloudflare-refresh
+            git add .cloudflare-refresh
+            git commit -m 'chore: sincronizar notícias estáticas na Cloudflare'
+          fi
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/feat/010-cloudflare-preview)" ]; then
+            git push origin HEAD:refs/heads/feat/010-cloudflare-preview
+          else
+            echo 'Sem mudanças nas notícias ou no código; nenhuma implantação necessária.'
+          fi

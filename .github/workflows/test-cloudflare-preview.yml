@@ -1,0 +1,25 @@
+name: Validar preparacao Cloudflare 010
+on:
+  push:
+    branches: ['feat/010-cloudflare-preview']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-cloudflare-preview.cjs
+      - run: |
+          test -f _site/index.html
+          test -f _site/ads.txt
+          test -f _site/privacidade/index.html
+          test ! -e _site/supabase
+          grep -q 'X-Robots-Tag: noindex' _site/_headers
+          grep -q 'google-adsense-account' _site/index.html
+          grep -q 'animation:introK' _site/index.html
+          echo 'PASS: preview isolado, SEO antigo e visual preservados'

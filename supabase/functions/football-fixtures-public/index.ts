@@ -2,8 +2,11 @@
 const BASE=Deno.env.get("SUPABASE_URL")||"";
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const HEAD={"apikey":SERVICE,"Authorization":"Bearer "+SERVICE,"Content-Type":"application/json"};
-const CORS={"Access-Control-Allow-Origin":"https://girodabola.github.io","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"content-type,apikey,authorization","X-Content-Type-Options":"nosniff"};
-const respond=(data:unknown,status=200,cacheable=false)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":cacheable?"public, max-age=120":"no-store"}});
+const ALLOWED_ORIGINS=new Set(["https://girodabola.github.io","https://ogirodabola.pages.dev"]);
+function corsFor(req:Request):Record<string,string>{
+ const origin=req.headers.get("Origin")||"";
+ return {"Vary":"Origin","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"content-type,apikey,authorization","X-Content-Type-Options":"nosniff",...(ALLOWED_ORIGINS.has(origin)?{"Access-Control-Allow-Origin":origin}:{})};
+}
 const EXPECTED_TOKEN_HASH="393a780e64bf1c97995e841f5d51f779b65115e13c6ff766b316d1b75c77ad42";
 async function validAutomationToken(req:Request){
  const token=req.headers.get("x-football-automation-token")||"";
@@ -195,6 +198,8 @@ async function importOpenFootball(){
  return {count:matches.length,failures};
 }
 Deno.serve(async req=>{
+ const CORS=corsFor(req);
+ const respond=(data:unknown,status=200,cacheable=false)=>new Response(JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":cacheable?"public, max-age=120":"no-store"}});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
  if(req.method==="POST"){
   if(!await validAutomationToken(req))return respond({error:"Acesso negado"},403);
