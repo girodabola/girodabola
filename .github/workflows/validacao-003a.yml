@@ -1,0 +1,57 @@
+name: Validacao publica 003-A
+on:
+  push:
+    branches: ['test/003a-validacao-publica']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Testar HTTP e sitemap
+        run: |
+          node --input-type=module <<'JS'
+          const base='https://girodabola.github.io';
+          const api='https://kkhmueisszednbtjldif.supabase.co/functions/v1/football-fixtures-public';
+          const options={signal:AbortSignal.timeout(25000)};
+          const check=async(label,u,init={})=>{try{const start=performance.now();const r=await fetch(u,{...options,...init});console.log(label,'HTTP',r.status,'ms',Math.round(performance.now()-start),'cache',r.headers.get('cache-control'));return r}catch(e){console.log(label,'ERROR',e.message);return null}};
+          const home=await check('HOME',base+'/');
+          const sitemap=await check('SITEMAP',base+'/sitemap.xml');
+          const manifest=await check('MANIFEST',base+'/noticias/manifest.json');
+          const fixtures=await check('API GET',api);
+          const post=await check('API POST sem credencial',api,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+          let ok=!!(home?.ok&&sitemap?.ok&&manifest?.ok&&fixtures?.ok&&post?.status===403);
+          if(sitemap?.ok){const xml=await sitemap.text();const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);console.log('SITEMAP URLs',urls.length);for(const u of urls.slice(0,4)){if(!u.startsWith(base+'/')){ok=false;continue}const r=await check('PAGINA',u);if(!r?.ok)ok=false}}
+          if(manifest?.ok){const rows=await manifest.json();console.log('MANIFEST noticias',rows.length)}
+          if(fixtures?.ok){const f=await fixtures.json();console.log('API jogos',f.games?.length,'brasil',f.brazil?.length,'ultima sincronizacao',f.updated_at,'live',f.live);if(!Array.isArray(f.games)||!f.games.length)ok=false}
+          if(!ok)process.exitCode=1;
+          JS
+      - name: Instalar navegador de teste
+        if: always()
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+      - name: Validar tamanhos de tela
+        if: always()
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+           const browser=await chromium.launch({headless:true});
+           let ok=true;
+           for(const width of [360,390,768,1366]){
+            const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            try{
+             const t=Date.now();const r=await page.goto('https://girodabola.github.io/',{waitUntil:'domcontentloaded',timeout:30000});
+             const domMs=Date.now()-t;await page.locator('#gamesBoard').waitFor({timeout:15000});
+             const m=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,gameBoardWidth:document.querySelector('#gamesBoard')?.getBoundingClientRect().width,navLinks:getComputedStyle(document.querySelector('.nav .links')).display,metaViewport:!!document.querySelector('meta[name=viewport]')}));
+             console.log('VIEWPORT',width,'HTTP',r?.status(),'DOM_MS',domMs,JSON.stringify(m),'JS_ERRORS',JSON.stringify(errors));
+             if(!r?.ok()||m.documentWidth>width+2||!m.metaViewport||errors.length)ok=false;
+            }catch(e){console.log('VIEWPORT',width,'ERROR',e.message);ok=false}
+            await page.close();
+           }
+           await browser.close();if(!ok)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
