@@ -160,177 +160,64 @@ dialog{color:var(--ink);background:var(--cream);border:0;border-radius:28px;padd
 .br-team-info{display:flex;align-items:center;gap:8px;min-width:0}.br-team-info img{width:25px;height:25px;object-fit:contain;flex-shrink:0}.br-team-info span{overflow-wrap:anywhere}@media(max-width:420px){.br-team-info{gap:5px}.br-team-info img{width:19px;height:19px}}
 .club-icon-fallback{display:inline-flex;justify-content:center;align-items:center;width:27px;height:27px;min-width:27px;border-radius:50%;background:#e4efe8;color:#12633d;font-size:9px;font-weight:900;line-height:1}
 
-/* 007 — portal editorial responsivo; sem novas dependências */
-:root{--r:20px}
-html{scroll-padding-top:86px}
-body{overflow-x:clip}
-.wrap{width:min(1240px,calc(100% - 48px))}
-.skip-link{position:fixed;top:8px;left:8px;z-index:110;transform:translateY(-150%);padding:12px;background:var(--g);color:var(--ink);border-radius:8px;font-weight:700}
-.skip-link:focus{transform:none}
-.nav{top:12px;width:min(1240px,calc(100% - 32px));max-width:none;border-radius:18px;padding:8px 12px;gap:14px;justify-content:space-between;background:#101413f5}
-.nav .brand{font-size:19px;padding:8px 4px}
-.nav .links{overflow:visible;align-items:center;justify-content:center;flex:1;min-width:0;gap:2px}
-.nav .links a{padding:10px 12px;border-radius:9px}
-.menu-toggle{display:none;border:1px solid #ffffff35;background:#181e1a;border-radius:10px;min-width:44px;min-height:44px;align-items:center;justify-content:center;gap:8px;font-weight:700}
-.nav-social{flex-shrink:0}
-.intro{display:none}
-.hero{min-height:0;padding:112px 0 40px}
-.hero-grid{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:36px}
-.hero-grid>*{min-width:0}
-.hero h1{font-size:clamp(34px,4.7vw,65px);line-height:1.05;margin:16px 0}
-.hero p.lead{font-size:16px;font-weight:400;line-height:1.6}
-.hero-cta{margin-top:22px}
-.stats{gap:24px;margin-top:24px;flex-wrap:wrap}
-.stats b{font-size:25px}
-.eyebrow i{background:var(--g);animation:none}
-.rays{animation:none;filter:blur(50px);opacity:.55}
-.split>*{opacity:1;transform:none;animation:none}
-.rv,.card{opacity:1;transform:none;animation:none;transition:box-shadow .2s,border-color .2s}
-.collage{height:400px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:12px;perspective:none;transform:none!important;min-width:0}
-.tile,.tile.t1,.tile.t2,.tile.t3{position:relative;inset:auto;width:100%;height:100%;min-height:0;border-radius:14px;transform:none;animation:none;box-shadow:none;z-index:auto}
-.tile.t1{grid-row:1/3}
-.tile:hover{transform:none!important;z-index:auto;border-color:var(--g)}
-.tile .cap{padding:16px;background:linear-gradient(0deg,#000f 0%,#000d 45%,transparent);font-size:clamp(12px,1.25vw,16px);overflow-wrap:anywhere}
-.tile.t1 .cap{font-size:clamp(16px,1.65vw,23px)}
-.tile .cap small{font-size:10px}
-.badge{display:none}
-.ticker{margin:0;width:100%;transform:none;padding:11px 0;box-shadow:none}
-.track{font-size:14px;gap:28px;animation:none;max-width:100%;overflow-x:auto;scrollbar-width:thin;padding:0 24px;white-space:nowrap}
-.track button{flex:0 0 auto;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.light{margin:0;border-radius:0;padding:46px 0 58px}
-.sec-head{gap:14px;margin-bottom:22px}
-h2{font-size:clamp(29px,4vw,51px);line-height:1.08}
-.kick{margin-bottom:9px;letter-spacing:1.3px}
-.layout{grid-template-columns:minmax(0,1fr) minmax(235px,300px);gap:22px;margin-top:22px}
-.layout>*{min-width:0}
-.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.card{border-radius:14px;box-shadow:0 2px 10px #0000000b;min-width:0}
-.card:hover{transform:none;box-shadow:0 6px 18px #00000016}
-.card .cover{height:auto;aspect-ratio:16/10;min-height:0}
-.card .body{padding:17px;min-width:0}
-.card h3{font-size:20px;overflow-wrap:anywhere}
-.card p{overflow-wrap:anywhere}
-.card .meta{align-items:center;gap:10px;flex-wrap:wrap}
-.card.big .cover{min-height:240px;aspect-ratio:auto;flex:1}
-.card.big .body{padding:24px}
-.card.big h3{font-size:27px}
-.side{top:90px;border-radius:14px;padding:20px}
-.search{width:min(320px,100%);min-width:0}
-.chips{gap:8px}
-.chip,.games-day{min-height:44px}
-.chip:focus-visible{outline-color:#396700}
-.games-section{padding:46px 0 56px}
-.games-intro{max-width:760px}
-.games-top{margin-bottom:18px}
-.games-controls{display:flex;gap:8px;margin-bottom:16px}
-.games-league{min-height:44px}
-.games-board{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.game-card{padding:15px;border-radius:13px}
-.game-tournament{align-items:flex-start;gap:8px;margin-bottom:12px}
-.game-tournament strong,.game-tournament span{overflow-wrap:anywhere}
-.game-tournament span{text-align:right;flex:0 1 42%}
-.game-duel{grid-template-columns:minmax(0,1fr) minmax(56px,auto) minmax(0,1fr);gap:5px}
-.game-team img,.game-team .club-icon-fallback{width:36px;height:36px}
-.game-time{max-width:112px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.game-center{font-variant-numeric:tabular-nums}
-.br-board{margin:22px 0 0}
-.br-column{border-radius:14px}
-.br-table{table-layout:fixed}
-.br-table th:first-child{width:9%}
-.br-table th:nth-child(2){width:43%}
-.br-table th:nth-child(n+3){width:9.6%}
-.br-team-info .club-icon-fallback{flex-shrink:0}
+/* Preservar o visual original; somente ajustes funcionais de acessibilidade e responsividade. */
+html{scroll-padding-top:90px}body{overflow-x:clip}
+.skip-link{position:fixed;top:8px;left:8px;z-index:110;transform:translateY(-150%);padding:12px;background:var(--g);color:var(--ink);border-radius:8px;font-weight:700}.skip-link:focus{transform:none}
+.menu-toggle,.nav .mobile-social{display:none}
+.ticker-clip{overflow-x:clip;overflow-y:visible;position:relative;z-index:3}
+.hero-grid>*,.layout>*,.grid>*{min-width:0}
+.layout{grid-template-columns:minmax(0,1fr) 330px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card .body{min-width:0}.card h3,.card p,.tile .cap{overflow-wrap:anywhere}
+.game-tournament strong,.game-tournament span{overflow-wrap:anywhere}.game-tournament span{text-align:right}
+.game-duel{grid-template-columns:minmax(0,1fr) minmax(48px,auto) minmax(0,1fr)}.game-time{max-width:112px;overflow-wrap:anywhere}
+.br-table{table-layout:fixed}.br-table th:first-child{width:9%}.br-table th:nth-child(2){width:43%}.br-table th:nth-child(n+3){width:9.6%}
+.br-team-info .club-icon-fallback,.br-club .club-icon-fallback{flex-shrink:0}
 .br-table td:first-child,.br-table td:last-child{padding-left:3px;padding-right:3px}
-.br-round-nav button{min-width:44px;min-height:44px}
-.dark,.nums,.faq{padding:56px 0}
-.center{margin-bottom:30px}
-.feat{padding:22px;border-radius:14px}
-.feat .ic{margin-bottom:18px}
-.nb,.cta-box{border-radius:18px}
-.nb.k{min-height:300px}
-.cta{padding:28px 0 56px}
-.cta-box{padding:32px}
-.foot{border-radius:18px;padding:32px;gap:26px}
-dialog{max-height:calc(100dvh - 32px);border-radius:18px}
-.dlg{padding:24px}
-dialog h2{padding-right:40px;overflow-wrap:anywhere}
+.br-round-nav button,.games-day,.chip{min-height:44px}
 #articleBody .pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}
-.cookie{bottom:max(12px,env(safe-area-inset-bottom));border-radius:14px}
-.totop{bottom:max(16px,env(safe-area-inset-bottom))}
+dialog{max-height:calc(100dvh - 24px)}dialog h2{overflow-wrap:anywhere}
 .future-ad-slot[hidden]{display:none!important}
-@media(max-width:1100px){.nav .links a{padding:9px 8px;font-size:13px}.games-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:960px){
- .nav .links{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;align-items:stretch;gap:4px;background:#101613;border:1px solid #ffffff26;border-radius:14px;padding:8px;box-shadow:0 12px 30px #0008;max-height:calc(100dvh - 100px);overflow-y:auto}
- .nav.menu-open .links{display:flex}
- .nav .links a{font-size:15px;min-height:44px;padding:12px}
- .menu-toggle{display:inline-flex;margin-left:auto;padding:0 12px}
- .nav .nav-social{display:none}
- .hero-grid,.layout{grid-template-columns:minmax(0,1fr)}
- .hero{padding:94px 0 30px}
- .hero-grid{gap:24px}
- .collage{height:360px}
- .side{position:static}
- .br-board{grid-template-columns:minmax(0,1fr)}
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .nav .links{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;align-items:stretch;background:#0d100ff5;border:1px solid var(--line);border-radius:20px;padding:8px;max-height:calc(100dvh - 100px);overflow:auto;box-shadow:0 20px 40px #0008}
+ .nav.menu-open .links{display:flex}.nav .links a{min-height:44px;padding:12px 15px}.nav .mobile-social{display:block}
+ .nav .nav-social{display:none}.nav{width:min(94vw,600px);justify-content:space-between}
+ .menu-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;color:#f4f7ef;font-weight:700}
 }
 @media(max-width:620px){
- .wrap{width:calc(100% - 28px)}
- .nav{top:8px;width:calc(100% - 20px);padding:6px 9px;border-radius:13px;gap:8px}
- .nav .brand{font-size:16px}
- html{scroll-padding-top:74px}
- .hero{padding:84px 0 24px}
- .hero h1{font-size:clamp(30px,9vw,44px);margin:12px 0}
- .hero p.lead{font-size:15px;margin:10px 0}
- .hero-cta{gap:8px;margin-top:16px}
- .hero-cta .pill{padding:11px 13px;font-size:12px;min-height:44px;white-space:normal}
- .stats{gap:18px;margin-top:16px}.stats b{font-size:22px}.stats small{font-size:11px}
- .collage{height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:8px}
- .tile.t1{grid-column:1/-1;grid-row:auto;aspect-ratio:16/9}
- .tile.t2,.tile.t3{aspect-ratio:4/3}
- .tile .cap{padding:10px;font-size:12px}.tile.t1 .cap{font-size:18px}
- .tile .ph{font-size:40px}
- .track{padding:0 14px}
- .light,.games-section,.dark,.nums,.faq{padding:32px 0 40px}
- .sec-head{display:block}.tools{margin-top:16px;width:100%}.search{width:100%;font-size:16px}
- .chips{flex-wrap:nowrap;overflow-x:auto;padding:4px 3px 8px;scrollbar-width:thin}.chip{flex-shrink:0;font-size:13px;padding:8px 12px}
- .grid,.bento,.games-board{grid-template-columns:minmax(0,1fr)}
- .card.big{flex-direction:column}.card.big .cover{aspect-ratio:16/9;min-height:0;flex:auto}
- .card.big .body,.card .body{padding:16px}.card.big h3{font-size:23px}
- .card .cover{aspect-ratio:16/9}
- .card .tag,.card .new{font-size:10px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .games-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .games-controls [data-day=brasil],.games-league{grid-column:1/-1}
- .games-day{white-space:normal;line-height:1.2;padding:10px;font-size:13px}
- .games-league{width:100%;font-size:16px}
- .game-card{padding:13px}
+ .grid{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:clamp(30px,10vw,46px)}
+ .hero-cta .pill,.cta-box .pill{white-space:normal;max-width:100%}
+ .stats{flex-wrap:wrap;gap:18px}.stats b{font-size:26px}
+ .tools,.search{width:100%;min-width:0}.search,.games-league{font-size:16px}
+ .chips{flex-wrap:nowrap;overflow-x:auto;padding:4px 3px 8px}.chip{flex-shrink:0}
+ .games-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.games-controls [data-day=brasil],.games-league{grid-column:1/-1}
+ .games-day{white-space:normal;line-height:1.2;padding:10px}
  .br-table{font-size:11px}.br-table th{font-size:9px}.br-table td{padding:9px 2px}
- .br-team-info{gap:4px}.br-team-info img,.br-team-info .club-icon-fallback{width:18px;height:18px;min-width:18px}
- .br-header{padding:14px;flex-wrap:wrap}.br-header h3{font-size:17px}
- .br-game{padding:10px}.br-game-teams{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);font-size:11px}
+ .br-team-info img,.br-team-info .club-icon-fallback{width:18px;height:18px;min-width:18px}
  .br-club img,.br-club .club-icon-fallback{width:20px;height:20px;min-width:20px}
- .nb,.cta-box{padding:22px}.nb.k{min-height:240px}.nb.k .huge{font-size:clamp(82px,27vw,140px)}
- .faq-grid{gap:16px}
- .foot{padding:22px;grid-template-columns:minmax(0,1fr);gap:24px}.foot .big{font-size:42px}
- .dlg{padding:18px}.close{width:44px;height:44px;margin:8px}
- .cookie{padding:14px;gap:8px}.cookie p{min-width:0;flex-basis:100%;font-size:13px}
- .cookie button{flex:1;justify-content:center;min-height:44px}
+ .br-header{flex-wrap:wrap}
+ .cookie p{min-width:0;flex-basis:100%}.cookie button{flex:1;justify-content:center;min-height:44px}
+ .foot{grid-template-columns:minmax(0,1fr)}.foot .big{font-size:clamp(38px,12vw,56px)}
+ .nb,.cta-box{padding:clamp(18px,6vw,34px)}.nb.k .huge{font-size:clamp(80px,29vw,120px)}
+ .dlg{padding:18px}.close{margin:8px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.track,.tile,.rays,.phone{animation:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="logo">G</div></div>
 <div class="progress" id="progress"></div>
-<a class="skip-link" href="#noticias">Pular para as notícias</a><header class="nav" id="nav"><a class="brand" href="#inicio">O GIRO DA <b>BOLA</b></a><button class="menu-toggle" id="menuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menu"><span aria-hidden="true">☰</span> Menu</button><nav class="links" id="mainNav" aria-label="Navegação"><a href="#inicio" class="on">Início</a><a href="#noticias">Notícias</a><a href="#jogos">Jogos</a><a href="#noticias" data-category="Transferências">Transferências</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a><a href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Instagram ↗</a></nav><a class="pill nav-social" href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Seguir ↗</a></header>
+<a class="skip-link" href="#noticias">Pular para as notícias</a><header class="nav" id="nav"><a class="brand" href="#inicio">O GIRO DA <b>BOLA</b></a><nav class="links" id="mainNav" aria-label="Navegação"><a href="#inicio" class="on">Início</a><a href="#noticias">Notícias</a><a href="#jogos">Jogos</a><a href="#noticias" data-category="Transferências">Transferências</a><a href="#sobre">Sobre</a><a href="#faq">Dúvidas</a><a class="mobile-social" href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Instagram ↗</a></nav><button class="menu-toggle" id="menuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menu"><span aria-hidden="true">☰</span> Menu</button><a class="pill nav-social" href="https://www.instagram.com/girodabola.newss" target="_blank" rel="noopener">Seguir ↗</a></header>
 <main>
 <section class="hero" id="inicio"><div class="rays"></div><div class="wrap hero-grid">
 <div><span class="eyebrow"><i></i><span id="clock">ATUALIZAÇÃO</span></span>
-<h1>O seu giro diário pelo <em>futebol.</em></h1>
+<h1><span class="split" data-split>O futebol que</span><br><span class="split" data-split>acompanha o seu</span><br><em class="split" data-split>movimento.</em></h1>
 <p class="lead rv d2">Notícias, bastidores, mercado da bola e as histórias que merecem destaque. Tudo do futebol mundial, em um só lugar.</p>
-<div class="hero-cta rv d3"><a class="pill" href="#noticias">Explorar notícias →</a><a class="pill ghost" href="#jogos">Ver jogos →</a></div>
+<div class="hero-cta rv d3"><a class="pill" href="#noticias">Explorar notícias →</a><a class="pill ghost" href="#sobre">Conheça o Giro</a></div>
 <div class="stats rv d3"><div><b data-count="n">0</b><small>Matérias</small></div><div><b data-count="c">0</b><small>Categorias</small></div><div><b>24/7</b><small>Cobertura</small></div></div></div>
 <div class="collage" id="collage"><span class="badge b1">🔥 EM ALTA</span><span class="badge b2">⚡ ÚLTIMA HORA</span>
 <button class="tile t1"><div class="ph">⚽</div></button><button class="tile t2"><div class="ph">🏆</div></button><button class="tile t3"><div class="ph">🥅</div></button></div>
 </div></section>
-<div class="ticker" aria-label="Manchetes"><div class="track" id="track"><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span></div></div>
+<div class="ticker-clip"><div class="ticker" aria-label="Manchetes"><div class="track" id="track"><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span><span>O futebol não para. A notícia também não.</span></div></div></div>
 
 <section class="light" id="noticias"><div class="wrap">
 <div class="sec-head rv"><div><span class="kick" id="updated">Carregando matérias</span><h2>Últimas <em>notícias.</em></h2></div><div class="tools"><input class="search" id="search" type="search" placeholder="Buscar notícias..." aria-label="Buscar notícias"></div></div>
@@ -342,18 +229,8 @@ dialog h2{padding-right:40px;overflow-wrap:anywhere}
 
 
 <section class="games-section" id="jogos" aria-labelledby="gamesHeading"><div class="wrap">
-<div class="games-top"><div><span class="kick">Placar e calendário</span><h2 id="gamesHeading">Central de <em>jogos.</em></h2><p class="games-intro">Consulte partidas por data e campeonato, com horários de Brasília. A classificação e as rodadas do Brasileirão estão logo abaixo da agenda.</p></div></div>
+<div class="games-top"><div><span class="kick">Placar e calendário</span><h2 id="gamesHeading">Jogos da <em>rodada.</em></h2><p class="games-intro">Classificação à esquerda e partidas da rodada à direita. Escolha a rodada nas setas; abaixo você também encontra outras competições.</p></div></div>
 
-<h3 style="color:white;margin:0 0 16px">Agenda de partidas</h3>
-<div class="games-controls" role="group" aria-label="Período dos jogos">
-<button type="button" class="games-day" data-day="today" aria-pressed="true">Hoje</button>
-<button type="button" class="games-day" data-day="tomorrow" aria-pressed="false">Amanhã</button>
-<button type="button" class="games-day" data-day="week" aria-pressed="false">Próximos dias</button><button type="button" class="games-day" data-day="last" aria-pressed="false">Últimos resultados</button><button type="button" class="games-day" data-day="brasil" aria-pressed="false">🇧🇷 Brasileirão 2026</button>
-<select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
-</div>
-<div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
-<p id="gamesUpdated" class="games-update">Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Não são placares ao vivo.</p>
-<h3 style="margin:32px 0 12px">Brasileirão — classificação e rodadas</h3>
 <div class="br-board" id="brBoard" aria-label="Brasileirão Série A: classificação e jogos por rodada">
  <div class="br-column">
   <div class="br-header"><h3>🇧🇷 Classificação</h3><small>Brasileirão Série A 2026</small></div>
@@ -367,6 +244,16 @@ dialog h2{padding-right:40px;overflow-wrap:anywhere}
   <p class="br-desc">Calendário: OpenFootball. Resultados do Brasileirão 2026: Football-Data.co.uk. Escudos: Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/Category:Association_football_logos_of_Brazil" target="_blank" rel="noopener" style="text-decoration:underline">Arquivos e licenças</a>. As marcas pertencem aos clubes; não são placares ao vivo.</p>
  </div>
 </div>
+
+<h3 style="color:white;margin:0 0 20px">Outros campeonatos e partidas</h3>
+<div class="games-controls" role="group" aria-label="Período dos jogos">
+<button type="button" class="games-day" data-day="today" aria-pressed="true">Hoje</button>
+<button type="button" class="games-day" data-day="tomorrow" aria-pressed="false">Amanhã</button>
+<button type="button" class="games-day" data-day="week" aria-pressed="false">Próximos dias</button><button type="button" class="games-day" data-day="last" aria-pressed="false">Últimos resultados</button><button type="button" class="games-day" data-day="brasil" aria-pressed="false">🇧🇷 Brasileirão 2026</button>
+<select class="games-league" id="gamesLeague" aria-label="Filtrar competição"><option value="all">Todas as competições</option></select>
+</div>
+<div id="gamesBoard" class="games-board" aria-live="polite"><div class="games-message">Buscando jogos atualizados...</div></div>
+<p id="gamesUpdated" class="games-update">Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Não são placares ao vivo.</p>
 </div></section>
 
 <section class="dark" id="sobre"><div class="wrap"><div class="center rv"><span class="kick" style="color:#c6ff3d">O Giro da Bola</span><h2>Um portal que <em>joga junto</em> com você.</h2><p>Independente, dedicado ao futebol mundial. Matérias revisadas e separação clara entre fatos confirmados e rumores.</p></div>
@@ -457,7 +344,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll('.feat').forEach(f=>f.addEventListener('mousemove',e=>{const r=f.getBoundingClientRect();f.style.setProperty('--mx',e.clientX-r.left+'px');f.style.setProperty('--my',e.clientY-r.top+'px')}));
 // parallax da colagem
 const col=$('collage');if(!RM&&matchMedia('(hover:hover)').matches)addEventListener('mousemove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;col.style.transform=`rotateY(${x*8}deg) rotateX(${-y*6}deg)`});col.style.transition='transform .4s ease-out';
-// Mobile menu — keyboard, touch and outside-click support
+// Menu mobile acessível; não altera o cabeçalho desktop original.
 const menuToggle=$('menuToggle'),navHeader=$('nav'),mobileNav=$('mainNav');
 function setMenu(open,focus=false){navHeader.classList.toggle('menu-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');if(focus)menuToggle.focus()}
 menuToggle.addEventListener('click',()=>setMenu(menuToggle.getAttribute('aria-expanded')!=='true'));
@@ -543,7 +430,7 @@ const fixtureStatus=v=>({FT:'Encerrado',AET:'Após prorrogação',PEN:'Pênaltis
 function showFixtures(){
  const root=$('gamesBoard'),selector=$('gamesLeague');if(!root||!selector)return;
  root.replaceChildren();
- const existingInfo=$('brasilHelp');if(existingInfo)existingInfo.remove();if(fixturesPeriod==='brasil'){const note=el('p','O Brasileirão 2026 está no painel abaixo, com navegação pelas 38 rodadas. Os placares confirmados aparecem na tabela e são usados no cálculo da classificação.','games-update');note.id='brasilHelp';root.before(note)}
+ const existingInfo=$('brasilHelp');if(existingInfo)existingInfo.remove();if(fixturesPeriod==='brasil'){const note=el('p','O Brasileirão 2026 está no painel acima, com navegação pelas 38 rodadas. Os placares confirmados aparecem na tabela e são usados no cálculo da classificação.','games-update');note.id='brasilHelp';root.before(note)}
  const today=fixturesDay(Date.now()),tomorrow=fixturesDay(Date.now()+86400000);
  const base=fixtures.filter(g=>{const d=fixturesDay(g.starts_at);return fixturesPeriod==='brasil'?g.competition?.name==='Brasileirão Série A':fixturesPeriod==='today'?d===today:fixturesPeriod==='tomorrow'?d===tomorrow:fixturesPeriod==='last'?d<today&&['FT','AET','PEN'].includes(g.status):d>=today;}).sort((a,b)=>(fixturesPeriod==='last'||fixturesPeriod==='brasil')?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
  const names=[...new Set(base.map(g=>g.competition?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -552,7 +439,7 @@ function showFixtures(){
  selector.value=names.includes(prior)?prior:'all';
  const matching=base.filter(g=>selector.value==='all'||g.competition?.name===selector.value);const games=matching.slice(0,fixturesPageSize);
  if(!games.length){
-  const msg=el('div',fixtures.length?(fixturesPeriod==='brasil'?'Confira abaixo o Brasileirão completo por rodada.':'Sem partidas disponíveis nesse período.'):'Ainda não recebemos partidas atualizadas para exibir.','games-message');
+  const msg=el('div',fixtures.length?(fixturesPeriod==='brasil'?'Confira acima o Brasileirão completo por rodada.':'Sem partidas disponíveis nesse período.'):'Ainda não recebemos partidas atualizadas para exibir.','games-message');
   root.append(msg);
   if(fixturesNotice){const p=el('p',fixturesNotice,'games-update');root.append(p)}
   return;
