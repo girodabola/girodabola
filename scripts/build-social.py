@@ -5,7 +5,8 @@ from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 from PIL import Image, ImageDraw, ImageFont
 
-SITE = "https://girodabola.github.io"
+SITE = "https://ogirodabola.pages.dev"
+MEDIA_SITE = "https://girodabola.github.io"
 ROOT = Path("_site")
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -73,12 +74,12 @@ def card(slug, headline, published):
         y += size + 12
     d.line((80, 1165, 1000, 1165), fill="#43574a", width=2)
     d.text((82, 1190), "ARTE EDITORIAL • " + published.strftime("%d/%m/%Y"), font=ImageFont.truetype(REGULAR, 26), fill="#b7c7b9")
-    d.text((82, 1250), "girodabola.github.io", font=ImageFont.truetype(FONT, 35), fill=lime)
+    d.text((82, 1250), "ogirodabola.pages.dev", font=ImageFont.truetype(FONT, 35), fill=lime)
     path = ROOT / "social" / (slug + ".jpg")
     im.save(path, "JPEG", quality=88, optimize=True)
     with Image.open(path) as check:
         assert check.size == (1080, 1350) and check.format == "JPEG"
-    return SITE + "/social/" + slug + ".jpg"
+    return MEDIA_SITE + "/social/" + slug + ".jpg"
 
 def main():
     now = datetime.now(timezone.utc)
