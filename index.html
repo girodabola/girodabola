@@ -304,7 +304,7 @@ addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{c
 $('totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
 
-const clubFallback=name=>el('span',String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase(),'club-icon-fallback');
+const clubFallback=name=>{const node=el('span',String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase(),'club-icon-fallback');node.title='Escudo não disponível: '+(name||'Equipe');node.setAttribute('aria-label',node.title);node.setAttribute('role','img');return node;};
 function clubBadge(name,crest){
  const src=safe(crest);if(!src)return clubFallback(name);
  const urls=[src];
@@ -321,7 +321,7 @@ function clubBadge(name,crest){
 }
 const confirmedScore=g=>g.home_score!==null&&g.home_score!==undefined&&g.home_score!==''&&g.away_score!==null&&g.away_score!==undefined&&g.away_score!==''&&Number.isInteger(Number(g.home_score))&&Number.isInteger(Number(g.away_score))&&Number(g.home_score)>=0&&Number(g.away_score)>=0&&!['NS','PST','CANC','TBD'].includes(g.status);
 const scoreText=g=>confirmedScore(g)?Number(g.home_score)+' × '+Number(g.away_score):'×';
-const matchStatus=g=>g.status==='NS'&&new Date(g.starts_at).getTime()<Date.now()?'Placar não disponível':fixtureStatus(g.status);
+const matchStatus=g=>g.status==='NS'&&(g.time_confirmed?new Date(g.starts_at).getTime()<Date.now():fixturesDay(g.starts_at)<fixturesDay(Date.now()))?'Placar não disponível':fixtureStatus(g.status);
 /* Brasileirão: tabela parcial confiável + rodadas reais do arquivo OpenFootball */
 let brazilFixtures=[],brCurrentRound=38;
 function renderBrasileirao(){
@@ -369,7 +369,7 @@ $('brPrev').addEventListener('click',()=>{brCurrentRound=Math.max(1,brCurrentRou
 $('brNext').addEventListener('click',()=>{brCurrentRound=Math.min(38,brCurrentRound+1);renderBrasileirao()});
 
 /* Agenda de jogos: consulta um endpoint com cache no Supabase; chave privada nunca vai ao navegador. */
-let fixtures=[],fixturesPeriod='today',fixturesNotice='',fixturesDate=null;
+let fixtures=[],fixturesPeriod='today',fixturesNotice='',fixturesDate=null,fixturesUserSelected=false,fixturesPageSize=60,fixturesInitialised=false;
 const fixturesTZ='America/Fortaleza';
 const fixturesDay=v=>new Intl.DateTimeFormat('en-CA',{timeZone:fixturesTZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));
 const fixtureStatus=v=>({FT:'Encerrado',AET:'Após prorrogação',PEN:'Pênaltis',HT:'Intervalo',PST:'Adiado',CANC:'Cancelado',SUSP:'Suspenso',NS:'Agendado',LIVE:'Ao vivo', '1H':'Ao vivo','2H':'Ao vivo'}[v]||v||'Agendado');
@@ -383,7 +383,7 @@ function showFixtures(){
  const prior=selector.value;selector.replaceChildren();const all=el('option','Todas as competições');all.value='all';selector.append(all);
  for(const name of names){let op=el('option',name);op.value=name;selector.append(op)}
  selector.value=names.includes(prior)?prior:'all';
- const games=base.filter(g=>selector.value==='all'||g.competition?.name===selector.value).slice(0,60);
+ const matching=base.filter(g=>selector.value==='all'||g.competition?.name===selector.value);const games=matching.slice(0,fixturesPageSize);
  if(!games.length){
   const msg=el('div',fixtures.length?(fixturesPeriod==='brasil'?'Confira acima o Brasileirão completo por rodada.':'Sem partidas disponíveis nesse período.'):'Ainda não recebemos partidas atualizadas para exibir.','games-message');
   root.append(msg);
@@ -393,16 +393,18 @@ function showFixtures(){
  for(const g of games){
   const card=el('article',undefined,'game-card');
   const top=el('div',undefined,'game-tournament');
-  top.append(el('strong',g.competition?.name||'Futebol'),el('span',new Date(g.starts_at)<new Date()&&g.status==='NS'?'Placar não disponível':fixtureStatus(g.status)));
+  top.append(el('strong',(g.competition?.name||'Futebol')+(g.round_number?' • '+g.round_number+'ª rodada':'')),el('span',matchStatus(g)));
   const duel=el('div',undefined,'game-duel');
   const team=(club)=>{let n=el('div',undefined,'game-team');n.append(clubBadge(club?.name,club?.crest_url),el('span',club?.name||'Equipe'));return n};
   duel.append(team(g.home));
   const mid=el('div');const scored=confirmedScore(g);
   const scoreNode=el('div',scoreText(g),'game-center');scoreNode.setAttribute('aria-label',scored?'Placar '+scoreText(g):'Sem placar confirmado');mid.append(scoreNode);
-  mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at))+(g.time_confirmed?'':' • Horário a confirmar'),'game-time'));
+  mid.append(el('div',new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,day:'2-digit',month:'2-digit',year:'numeric',...(g.time_confirmed?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(g.starts_at))+(g.time_confirmed?'':' • Horário a confirmar'),'game-time'));
   duel.append(mid,team(g.away));
   card.append(top,duel);root.append(card);
  }
+ const count=el('p','Exibindo '+games.length+' de '+matching.length+' partidas.','games-update');count.style.gridColumn='1 / -1';root.append(count);
+ if(matching.length>games.length){const more=el('button','Mostrar mais partidas','games-day');more.type='button';more.style.gridColumn='1 / -1';more.onclick=()=>{fixturesPageSize+=60;showFixtures()};root.append(more)}
 }
 async function loadFixtures(){
  try{
@@ -411,13 +413,14 @@ async function loadFixtures(){
   const data=await r.json();fixtures=Array.isArray(data.games)?data.games:[];brazilFixtures=Array.isArray(data.brazil)?data.brazil:[];fixturesNotice=data.notice||'';renderBrasileirao();
   $('gamesUpdated').textContent=(data.updated_at?'Última sincronização: '+new Intl.DateTimeFormat('pt-BR',{timeZone:fixturesTZ,dateStyle:'short',timeStyle:'short'}).format(new Date(data.updated_at))+' • ':'')+'Horários de Brasília • Calendário: OpenFootball; placares brasileiros: Football-Data.co.uk. Sem atualização ao vivo.';
  }catch(e){fixturesNotice='Não foi possível atualizar a agenda agora.';$('gamesUpdated').textContent=fixturesNotice}
- if(fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){const tomorrow=fixturesDay(Date.now()+86400000),hasTomorrow=fixtures.some(g=>fixturesDay(g.starts_at)===tomorrow);fixturesPeriod=hasTomorrow?'tomorrow':'week';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day===fixturesPeriod)))}
+ if(!fixturesUserSelected&&!fixturesInitialised&&fixtures.length&&!fixtures.some(g=>fixturesDay(g.starts_at)===fixturesDay(Date.now()))){const tomorrow=fixturesDay(Date.now()+86400000),hasTomorrow=fixtures.some(g=>fixturesDay(g.starts_at)===tomorrow);fixturesPeriod=hasTomorrow?'tomorrow':'week';document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.day===fixturesPeriod)))}
+ if(fixtures.length)fixturesInitialised=true;
  showFixtures();
 }
 document.querySelectorAll('.games-day').forEach(b=>b.addEventListener('click',()=>{
- fixturesPeriod=b.dataset.day;document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));showFixtures();
+ fixturesUserSelected=true;fixturesPageSize=60;fixturesPeriod=b.dataset.day;document.querySelectorAll('.games-day').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));showFixtures();
 }));
-$('gamesLeague').addEventListener('change',showFixtures);
+$('gamesLeague').addEventListener('change',()=>{fixturesUserSelected=true;fixturesPageSize=60;showFixtures()});
 loadFixtures();setInterval(loadFixtures,5*60*1000);
 
 load();
