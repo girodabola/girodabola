@@ -25,6 +25,12 @@ jobs:
           node-version: '22'
       - name: Gerar páginas estáticas e sitemap
         run: node scripts/build-seo.cjs
+      - name: Gerar artes sociais (sem alterar SEO)
+        continue-on-error: true
+        run: |
+          python3 -m venv /tmp/giro-social-venv
+          /tmp/giro-social-venv/bin/pip install --disable-pip-version-check --no-deps Pillow==11.3.0
+          /tmp/giro-social-venv/bin/python scripts/build-social.py
       - name: Empacotar o portal
         uses: actions/upload-pages-artifact@v3
         with:
