@@ -1,0 +1,66 @@
+name: Validacao responsiva 007
+on:
+  push:
+    branches: ['test/007-responsividade']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar navegador
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          command -v google-chrome || npx playwright install chromium
+      - name: Testar interface com dados simulados
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/portal007.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,...(require('node:fs').existsSync('/usr/bin/google-chrome')?{executablePath:'/usr/bin/google-chrome'}:{})});
+            const game={starts_at:new Date(Date.now()+3600000).toISOString(),status:'NS',time_confirmed:true,round_number:1,home_score:null,away_score:null,competition:{name:'EFL Championship (Inglaterra)',season:2026},home:{name:'Clube de futebol com nome muito comprido',crest_url:null},away:{name:'Outro clube com nome comprido',crest_url:null}};
+            const br={...game,competition:{name:'Brasileirão Série A',season:2026},status:'FT',home_score:2,away_score:1,starts_at:'2026-12-06T18:00:00Z',round_number:38};
+            const news=Array.from({length:10},(_,i)=>({id:String(i),slug:'teste-'+i,title:'Notícia de futebol: manchete de teste para tela responsiva '+i,summary:'Texto simulado para verificar quebra de linha, categorias e leitura.',body:'Texto de teste com origem simulada.',category:i%2?'Transferências':'Futebol',published_at:new Date().toISOString()}));
+            let failed=0;
+            for(const width of [320,360,390,430,768,1024,1366]){
+              const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.route('https://kkhmueisszednbtjldif.supabase.co/**',async route=>{await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(route.request().url().includes('/articles?')?news:{games:[game],brazil:[br],updated_at:new Date().toISOString()})})});
+              await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+              await page.route('https://fonts.gstatic.com/**',r=>r.abort());
+              try{
+                const t=Date.now();
+                await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:20000});
+                await page.locator('#articles .card').first().waitFor();
+                await page.locator('#gamesBoard .game-card').first().waitFor();
+                const ms=Date.now()-t;
+                await page.locator('#reject').click();
+                if(width<=960){
+                  const toggle=page.locator('#menuToggle');
+                  await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                  await page.locator('#mainNav a[href="#jogos"]').click();
+                  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                  await toggle.click();await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                }else assert.equal(await page.locator('#mainNav').isVisible(),true);
+                await page.locator('#search').fill('manchete');
+                assert.ok(await page.locator('#articles .card').count()>0);
+                await page.locator('#articles .card').first().click();
+                assert.equal(await page.locator('#dialog').isVisible(),true);
+                await page.locator('#dialog .close').click();
+                await page.locator('[data-day=week]').click();
+                await page.locator('#gamesLeague').selectOption('EFL Championship (Inglaterra)');
+                assert.equal(await page.locator('#gamesBoard .game-card').count(),1);
+                const dims=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,agendaBeforeTable:document.querySelector('#gamesBoard').compareDocumentPosition(document.querySelector('#brBoard'))&Node.DOCUMENT_POSITION_FOLLOWING?true:false}));
+                assert.ok(dims.documentWidth<=width+1&&dims.bodyWidth<=width+1,JSON.stringify(dims));assert.ok(dims.agendaBeforeTable);assert.deepEqual(errors,[]);
+                console.log('PASS',width,JSON.stringify(dims),'mockReadyMs',ms,'menu/news/dialog/filter OK');
+              }catch(e){failed++;console.log('FAIL',width,e.message);console.log('OVERFLOW',JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(x=>{const r=x.getBoundingClientRect();return r.width&&r.right>innerWidth+2&&getComputedStyle(x).position!=='absolute'}).slice(0,12).map(x=>({tag:x.tagName,cls:x.className?.baseVal??x.className,right:x.getBoundingClientRect().right})))))}
+              await page.close();
+            }
+            await browser.close();
+            if(failed)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
