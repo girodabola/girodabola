@@ -1,0 +1,41 @@
+name: Auditoria pública AdSense 011
+on:
+  push:
+    branches: ['test/011-adsense']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verificar páginas, links e SEO públicos
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const base='https://ogirodabola.pages.dev';
+          async function get(p){const r=await fetch(base+p,{signal:AbortSignal.timeout(20000)});assert.equal(r.status,200,p);return [r,await r.text()]}
+          (async()=>{
+            const [,xml]=await get('/sitemap.xml'); const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);assert.ok(urls.length>=20);assert.equal(new Set(urls).size,urls.length);
+            const [,robots]=await get('/robots.txt');assert.ok(robots.includes('Sitemap: '+base+'/sitemap.xml'));assert.ok(!/Disallow:\s*\/\s*$/m.test(robots));
+            const [,ads]=await get('/ads.txt');assert.equal(ads.trim(),'google.com, pub-2234911625851492, DIRECT, f08c47fec0942fa0');
+            const paths=new Set(urls.map(u=>{assert.ok(u.startsWith(base+'/'));return new URL(u).pathname}));
+            for(const p of ['/','/sobre/','/contato/','/termos/','/guia/','/privacidade/','/noticias/'])assert.ok(paths.has(p),p);
+            const htmls=await Promise.all([...paths].map(async p=>{const [r,h]=await get(p);assert.ok(h.includes('<link rel="canonical" href="'+base+p+'">'),p);assert.ok(!/noindex/i.test(r.headers.get('x-robots-tag')||''),p);assert.ok(!/name=["']robots["'][^>]+noindex/i.test(h),p);assert.ok(!h.includes('adsbygoogle.js'),p);assert.ok(h.includes('ca-pub-2234911625851492'),p);return [p,h]}));
+            let count=0;
+            for(const [p,h] of htmls){for(const m of h.matchAll(/href="(\/(?!\/)[^"#?]+)(?:[?#][^"]*)?"/g)){const dest=m[1];if(dest.endsWith('/')||dest.startsWith('/noticias/')){assert.ok(paths.has(dest)||dest==='/noticias/manifest.json',p+' -> '+dest);count++}}}
+            const home=htmls.find(x=>x[0]==='/')[1];assert.ok(home.includes('3HYQn798zLpmoDazhVG3_y7kBIdUb7BQa26lqlTzp6c'));assert.ok(home.includes('animation:introK'));
+            console.log('PASS',urls.length,'canonical sitemap URLs;',count,'internal links; ads.txt, robots, Google verification, original animation and no active ads.');
+            console.log('PUBLIC PAGES:',[...paths].filter(p=>!p.startsWith('/noticias/')).join(' '));
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Verificar navegação real no celular e desktop
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          command -v google-chrome || npx playwright install chromium
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch({headless:true,...(require('node:fs').existsSync('/usr/bin/google-chrome')?{executablePath:'/usr/bin/google-chrome'}:{})});
+          for(const width of [360,1366]){const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('https://ogirodabola.pages.dev/',{waitUntil:'domcontentloaded',timeout:30000});await p.locator('#articles .card').first().waitFor({timeout:30000});await p.locator('#brStandings tr').first().waitFor({timeout:30000});if(await p.locator('#reject').isVisible())await p.locator('#reject').click();for(const link of ['/sobre/','/contato/','/termos/','/guia/','/privacidade/']){const l=p.locator('footer a[href="'+link+'"]').first();await l.click();assert.ok(p.url().endsWith(link));assert.ok(await p.locator('main h1').first().isVisible());const w=await p.evaluate(()=>document.documentElement.scrollWidth);assert.ok(w<=width+1,link+' overflow '+w);await p.goBack({waitUntil:'domcontentloaded'});}
+          assert.deepEqual(errors,[]);console.log('PASS UI',width,'news/standings and institutional links; no JS errors');await p.close()}await browser.close()})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
