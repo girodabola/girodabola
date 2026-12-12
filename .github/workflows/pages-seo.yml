@@ -31,6 +31,8 @@ jobs:
           python3 -m venv /tmp/giro-social-venv
           /tmp/giro-social-venv/bin/pip install --disable-pip-version-check --no-deps Pillow==11.3.0
           /tmp/giro-social-venv/bin/python scripts/build-social.py
+      - name: Validar Cloudflare e redirecionar páginas legadas
+        run: node scripts/build-legacy-redirects.cjs
       - name: Empacotar o portal
         uses: actions/upload-pages-artifact@v3
         with:
