@@ -1,0 +1,43 @@
+name: Atualizar páginas SEO
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/generate-seo.cjs'
+      - '.github/workflows/seo.yml'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: giro-da-bola-seo
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Gerar páginas a partir de notícias públicas
+        run: node scripts/generate-seo.cjs
+      - name: Registrar mudanças
+        id: changes
+        run: |
+          git add -- noticias sitemap.xml
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "seo: sincronizar notícias publicadas"
+            git push origin HEAD:main
+          fi
+      - name: Solicitar build do GitHub Pages quando necessário
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! curl -fsSL https://girodabola.github.io/sitemap.xml | cmp -s - sitemap.xml; then
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+          fi
