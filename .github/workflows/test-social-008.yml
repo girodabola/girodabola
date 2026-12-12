@@ -1,0 +1,39 @@
+name: Teste das artes 008
+on:
+  push:
+    branches: ['test/008-artes-sociais']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-seo.cjs
+      - name: Testar artes e manifesto
+        run: |
+          python3 -m venv /tmp/giro-social-venv
+          /tmp/giro-social-venv/bin/pip install --disable-pip-version-check --no-deps Pillow==11.3.0
+          /tmp/giro-social-venv/bin/python scripts/build-social.py
+          /tmp/giro-social-venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          root = Path('_site')
+          rows = json.loads((root/'social/manifest.json').read_text())
+          assert rows
+          assert len(rows) == len(set(r['slug'] for r in rows))
+          for r in rows:
+              p=root/'social'/(r['slug']+'.jpg')
+              with Image.open(p) as im:
+                  assert im.size==(1080,1350) and im.format=='JPEG'
+              assert p.stat().st_size<8000000
+              assert r['article_url'] in r['caption']
+              assert '#OGiroDaBola' in r['caption']
+          assert (root/'sitemap.xml').exists() and (root/'index.html').exists()
+          print('PASS',len(rows),'artes originais; JPEG, dimensoes, legenda e sitemap OK')
+          PY
