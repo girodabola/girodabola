@@ -29,7 +29,10 @@ function leagueDefs(){
   {id:"es.1",label:"La Liga",tz:"Europe/Madrid",seasons:euSeasons},
   {id:"de.1",label:"Bundesliga",tz:"Europe/Berlin",seasons:euSeasons},
   {id:"it.1",label:"Serie A Italiana",tz:"Europe/Rome",seasons:euSeasons},
-  {id:"fr.1",label:"Ligue 1",tz:"Europe/Paris",seasons:euSeasons}
+  {id:"fr.1",label:"Ligue 1",tz:"Europe/Paris",seasons:euSeasons},
+  {id:"pt.1",label:"Primeira Liga (Portugal)",tz:"Europe/Lisbon",seasons:euSeasons},
+  {id:"nl.1",label:"Eredivisie (Holanda)",tz:"Europe/Amsterdam",seasons:euSeasons},
+  {id:"en.2",label:"EFL Championship (Inglaterra)",tz:"Europe/London",seasons:euSeasons}
  ];
 }
 async function upsert(table:string,rows:any[]){
@@ -222,10 +225,18 @@ Deno.serve(async req=>{
  if(!BASE||!SERVICE)return respond({games:[],error:"Banco indisponível"},503);
  try{
   const start=new Date(Date.now()-30*86400000).toISOString(),end=new Date(Date.now()+60*86400000).toISOString();
-  const params=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",published:"eq.true",order:"starts_at.asc",limit:"900"});
+  const params=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",published:"eq.true",order:"starts_at.asc,provider_id.asc",limit:"500"});
   params.append("starts_at","gte."+start);
   params.append("starts_at","lt."+end);
-  const games=await db("matches?"+params);
+  const games:any[]=[];
+  for(let offset=0;;offset+=500){
+   params.set("offset",String(offset));
+   const page=await db("matches?"+params);
+   if(!Array.isArray(page))throw Error("invalid_fixtures_page");
+   games.push(...page);
+   if(page.length<500)break;
+   if(offset>=4500)throw Error("fixtures_page_limit");
+  }
   // Brasileirão da temporada mais recente cadastrada (não fixa o ano).
   const brComp=await db("competitions?select=id,season&name=eq."+encodeURIComponent("Brasileirão Série A")+"&published=eq.true&order=season.desc&limit=1");
   let brazil:any[]=[];
