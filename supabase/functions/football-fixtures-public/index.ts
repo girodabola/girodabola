@@ -32,6 +32,7 @@ async function upsert(table:string,rows:any[]){
  }
  return all;
 }
+function validKickoff(time:unknown){return typeof time==="string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);}
 function toUtc(date:string,time:string,tz:string){
  const [y,mo,d]=date.split("-").map(Number),[hour,minute]=(time||"12:00").split(":").map(Number);
  if(!y||!mo||!d||!Number.isFinite(hour)||!Number.isFinite(minute))return null;
@@ -80,7 +81,21 @@ async function wikiBadge(title:string,lang="pt"):Promise<string|null>{
   if(d?.type==="disambiguation")return null;
   const image=String(d?.thumbnail?.source||"");
   if(!(image.startsWith("https://upload.wikimedia.org/wikipedia/commons/")||image.startsWith("https://thumb.wikimedia.org/wikipedia/commons/")))return null;
-  if(/\.jpe?g/i.test(image))return null;
+  const parsed=new URL(image);
+  const m=parsed.pathname.match(/^\/wikipedia\/commons\/(?:thumb\/)?[a-f0-9]\/[a-f0-9]{2}\/([^/]+)(?:\/[^/]+)?$/i);
+  if(!m)return null;
+  const filename=decodeURIComponent(m[1]);
+  if(!/\.(svg|png|webp)$/i.test(filename)||!/(logo|crest|badge|escudo|wappen|emblem|blason)/i.test(filename))return null;
+  const query=new URLSearchParams({action:"query",format:"json",prop:"imageinfo",iiprop:"extmetadata",titles:"File:"+filename});
+  const metaResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+query,{headers:{"Accept":"application/json","User-Agent":"OGiroDaBola/1.0 (https://girodabola.github.io/; crest license verification)"},signal:AbortSignal.timeout(8000)});
+  if(!metaResponse.ok)return null;
+  const metaData=await metaResponse.json();
+  const page:any=Object.values(metaData?.query?.pages||{})[0];
+  const metadata=page?.imageinfo?.[0]?.extmetadata;
+  if(!metadata)return null;
+  const license=String(metadata.LicenseShortName?.value||"").trim();
+  const attribution=String(metadata.AttributionRequired?.value||"").toLowerCase();
+  if(!/^(Public domain|CC0(?: 1\.0)?)$/i.test(license)||attribution==="true")return null;
   return image;
  }catch{return null}
 }
@@ -104,7 +119,8 @@ async function importOpenFootball(){
    if(!data)throw Error(lastErr||"Sem dados");
    for(const g of data.matches){
     if(!g.date||!g.team1||!g.team2)continue;
-    const starts=toUtc(g.date,g.time||"12:00",file.tz);
+    const confirmed=validKickoff(g.time);
+    const starts=toUtc(g.date,confirmed?g.time:"12:00",file.tz);
     if(!starts)continue;
     const ft=g.score?.ft;
     const played=Array.isArray(ft)&&ft.length===2&&ft.every((v:any)=>Number.isInteger(v));
@@ -116,7 +132,7 @@ async function importOpenFootball(){
      club2:"openfootball:"+file.id+":"+g.team2,
      home:g.team1,away:g.team2,
      league:file.label,season:Number(season.slice(0,4)),
-     start:starts,status:finished?"FT":"NS",time_confirmed:!!g.time,round_number:Number(String(g.round||"").match(/\d+/)?.[0]||0)||null,
+     start:starts,status:finished?"FT":"NS",time_confirmed:confirmed,round_number:Number(String(g.round||"").match(/\d+/)?.[0]||0)||null,
      home_score:finished?ft[0]:null,away_score:finished?ft[1]:null
     });
    }
@@ -126,11 +142,11 @@ async function importOpenFootball(){
  const clubs=[...new Map(collected.flatMap(x=>[[x.club1,{provider_id:x.club1,name:x.home,crest_url:null,published:true}],[x.club2,{provider_id:x.club2,name:x.away,crest_url:null,published:true}]] )).values()];
  const comps=[...new Map(collected.map(x=>[x.competition,{provider_id:x.competition,name:x.league,season:x.season,published:true}])).values()];
  
- // Preserva escudos já cadastrados e busca no Wikimedia Commons (até 30 clubes sem escudo por execução).
+ // Preserva escudos já cadastrados e busca no Wikimedia Commons (até 10 clubes sem escudo por execução; validação conservadora da licença).
  const current=await db("clubs?select=provider_id,crest_url&limit=1000");
  const saved=new Map(current.map((x:any)=>[x.provider_id,x.crest_url]));
  for(const club of clubs){club.crest_url=saved.get(club.provider_id)||null;}
- const needing=clubs.filter(x=>!x.crest_url).sort(()=>Math.random()-.5).slice(0,30);
+ const needing=clubs.filter(x=>!x.crest_url).sort(()=>Math.random()-.5).slice(0,10);
  for(let i=0;i<needing.length;i+=5){
   const group=needing.slice(i,i+5);
   const badges=await Promise.all(group.map(x=>{
@@ -146,15 +162,21 @@ async function importOpenFootball(){
  const matches=collected.filter(x=>x.competition.startsWith("openfootball:br.1:")||(new Date(x.start).getTime()>=recent&&new Date(x.start).getTime()<=ahead)).map(x=>({
   provider_id:x.key,competition_id:lids.get(x.competition),home_club_id:cids.get(x.club1),away_club_id:cids.get(x.club2),starts_at:x.start,status:x.status,time_confirmed:x.time_confirmed,round_number:x.round_number,home_score:x.home_score,away_score:x.away_score,published:true
  })).filter(x=>x.competition_id&&x.home_club_id&&x.away_club_id&&x.home_club_id!==x.away_club_id);
- // Preserva placares finais verificados externamente quando o arquivo OpenFootball estiver incompleto.
- const previous=await db("matches?select=provider_id,status,home_score,away_score,starts_at,time_confirmed&provider_id=like.openfootball:br.1:*&limit=900");
- const known=new Map(previous.map((x:any)=>[x.provider_id,x]));
+ // Preserva placares e horários confirmados nas seis ligas quando o arquivo de origem está incompleto.
+ const known=new Map<string,any>();
+ for(const competitionId of new Set(matches.map(m=>m.competition_id))){
+  const params=new URLSearchParams({select:"provider_id,status,home_score,away_score,starts_at,time_confirmed",competition_id:"eq."+competitionId,limit:"900"});
+  const previous=await db("matches?"+params);
+  for(const row of previous)known.set(row.provider_id,row);
+ }
  for(const match of matches){
-  const prior:any=known.get(match.provider_id);
+  const prior=known.get(match.provider_id);
+  if(prior?.time_confirmed && !match.time_confirmed){
+   match.starts_at=prior.starts_at;match.time_confirmed=true;
+  }
   if(prior?.status==="FT" && Number.isInteger(prior.home_score) && Number.isInteger(prior.away_score) &&
      !(match.status==="FT" && Number.isInteger(match.home_score) && Number.isInteger(match.away_score))){
     match.status="FT";match.home_score=prior.home_score;match.away_score=prior.away_score;
-    match.starts_at=prior.starts_at;match.time_confirmed=prior.time_confirmed;
   }
  }
  await upsert("matches",matches);
@@ -181,7 +203,7 @@ Deno.serve(async req=>{
    }
   }
   const start=new Date(Date.now()-30*86400000).toISOString(),end=new Date(Date.now()+60*86400000).toISOString();
-  const params=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",published:"eq.true",order:"starts_at.asc",limit:"600"});
+  const params=new URLSearchParams({select:"provider_id,starts_at,status,time_confirmed,round_number,home_score,away_score,competition:competitions(name,season),home:clubs!matches_home_club_id_fkey(name,crest_url),away:clubs!matches_away_club_id_fkey(name,crest_url)",published:"eq.true",order:"starts_at.asc",limit:"900"});
   params.append("starts_at","gte."+start);
   params.append("starts_at","lt."+end);
   const games=await db("matches?"+params);
