@@ -16,23 +16,10 @@ function link(v,label){const u=https(v);return u?'<a href="'+esc(u)+'" rel="noop
 function items(rows){return '<ul class="items">'+rows.map(n=>'<li><div class="meta">'+esc(n.category||'Futebol')+' · '+esc(human(n))+'</div><a href="/noticias/'+esc(n.slug)+'/">'+esc(n.title)+'</a><p>'+esc(n.summary||'')+'</p></li>').join('')+'</ul>'}
 function build(rows,home){
  if(!Array.isArray(rows)||!rows.length)throw Error('Nenhuma matéria retornada; preservar publicação anterior.');
- const seen=new Set();
- for(const n of rows){if(!validSlug(n.slug)||seen.has(n.slug)||!String(n.title||'').trim()||!String(n.body||'').trim())throw Error('Matéria inválida/duplicada: '+String(n.slug));seen.add(n.slug);date(n)}
- const out={};
- for(const n of rows){
-  const desc=short(n.summary||n.body),canonical=url(n);
-  const image=n.image_author&&n.image_license?https(n.image_url):'';
-  const data={'@context':'https://schema.org','@type':'NewsArticle',headline:n.title,description:desc,datePublished:date(n),mainEntityOfPage:{'@type':'WebPage','@id':canonical},publisher:{'@type':'Organization',name:'O Giro da Bola',url:SITE+'/'},inLanguage:'pt-BR'};
-  if(image)data.image=[image];
-  const source=link(n.source_url,'Consultar fonte original');
-  const paragraphs=String(n.body).trim().split(/\n+/).filter(Boolean).map(p=>'<p>'+esc(p)+'</p>').join('');
-  const figure=image?'<figure><img src="'+esc(image)+'" alt="Imagem da notícia" loading="lazy"><figcaption>'+esc(n.image_author)+' · '+esc(n.image_license)+' '+link(n.image_source_page,'Original')+' '+link(n.image_license_url,'Licença')+'</figcaption></figure>':'';
-  const body='<article><p class="tag">'+esc(n.category||'Futebol')+'</p><h1>'+esc(n.title)+'</h1><p class="meta"><time datetime="'+date(n)+'">'+esc(human(n))+'</time> (horário de Brasília)</p>'+(n.summary?'<p class="summary">'+esc(n.summary)+'</p>':'')+figure+paragraphs+(source?'<p>'+source+'</p>':'')+'</article><h2>Mais notícias</h2>'+items(rows.filter(x=>x.slug!==n.slug).slice(0,4));
-  out['noticias/'+n.slug+'/index.html']=shell({title:n.title+' | O Giro da Bola',desc,canonical,kind:'article',image,data,body});
- }
- out['noticias/index.html']=shell({title:'Notícias de futebol | O Giro da Bola',desc:'Últimas notícias de futebol nacional e internacional publicadas no O Giro da Bola.',canonical:SITE+'/noticias/',body:'<h1>Notícias de futebol</h1><p>Confira as matérias publicadas pelo portal.</p>'+items(rows)});
- const sitemap=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">','<url><loc>'+SITE+'/</loc></url>','<url><loc>'+SITE+'/noticias/</loc></url>',...rows.map(n=>'<url><loc>'+esc(url(n))+'</loc></url>'),'</urlset>'].join('\n');
- out['sitemap.xml']=sitemap;
+ const {generate}=require('./generate-seo.cjs');
+ const out=generate(rows);
+ const slugs=JSON.parse(out['noticias/manifest.json']);
+ if(slugs.length!==rows.length)throw Error('Matéria inválida ou duplicada; preservar publicação anterior.');
  const marker='<section class="games-section"';
  if(!home.includes(marker))throw Error('Estrutura da home mudou; revisar integração.');
  const nav='<section style="padding:24px 0;background:#101413"><div class="wrap"><h2 style="font-size:22px">Leia as últimas notícias</h2><ul style="padding-left:20px">'+rows.slice(0,12).map(n=>'<li style="margin:8px 0"><a style="text-decoration:underline" href="/noticias/'+esc(n.slug)+'/">'+esc(n.title)+'</a></li>').join('')+'</ul><p><a style="color:#c6ff3d" href="/noticias/">Ver todas as notícias ↗</a></p></div></section>';
@@ -48,8 +35,8 @@ async function main(){
  const rows=[];
  for(let offset=0;;offset+=200){
   const u=new URL(settings[1]+'/articles');
-  u.searchParams.set('select','id,slug,title,summary,body,category,source_url,image_url,image_author,image_license,image_license_url,image_source_page,published_at');
-  u.searchParams.set('status','eq.published');u.searchParams.set('order','published_at.desc,id.asc');u.searchParams.set('limit','200');u.searchParams.set('offset',String(offset));
+  u.searchParams.set('select','id,slug,title,summary,body,category,source_url,image_url,image_author,image_license,image_license_url,image_source_page,published_at,status,rights_verified');
+  u.searchParams.set('status','eq.published');u.searchParams.set('published_at','lte.'+new Date().toISOString());u.searchParams.set('order','published_at.desc,id.asc');u.searchParams.set('limit','200');u.searchParams.set('offset',String(offset));
   const r=await fetch(u,{headers:{apikey:settings[2],Accept:'application/json'},signal:AbortSignal.timeout(30000)});
   if(!r.ok)throw Error('Supabase HTTP '+r.status);
   const page=await r.json();if(!Array.isArray(page))throw Error('Resposta inesperada');
