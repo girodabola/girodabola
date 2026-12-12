@@ -12,7 +12,7 @@ const allowed=new Set(['index.html','noticias','privacidade','images','robots.tx
 for(const entry of fs.readdirSync(root))if(!allowed.has(entry))fs.rmSync(path.join(root,entry),{recursive:true,force:true});
 // Preserve original canonical URLs during validation; don't create duplicate search results.
 fs.writeFileSync(path.join(root,'_headers'),'/*\n'+(release?'':'  X-Robots-Tag: noindex\n')+'  X-Content-Type-Options: nosniff\n');
-function mark(dir){for(const f of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,f.name);if(f.isDirectory())mark(p);else if(f.name.endsWith('.html')){let html=fs.readFileSync(p,'utf8');if(!html.includes('</head>'))throw Error('Missing head: '+p);if(release){html=html.split(oldBase).join(newBase);}else{html=html.replace('</head>','<meta name="robots" content="noindex"></head>');}fs.writeFileSync(p,html)}}}
+function mark(dir){for(const f of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,f.name);if(f.isDirectory())mark(p);else if(f.name.endsWith('.html')){let html=fs.readFileSync(p,'utf8');if(!html.includes('</head>'))throw Error('Missing head: '+p);if(release){html=html.split(oldBase).join(newBase).split(encodeURIComponent(oldBase)).join(encodeURIComponent(newBase));}else{html=html.replace('</head>','<meta name="robots" content="noindex"></head>');}fs.writeFileSync(p,html)}}}
 mark(root);
 if(release){const sitemap=path.join(root,'sitemap.xml');fs.writeFileSync(sitemap,fs.readFileSync(sitemap,'utf8').split(oldBase).join(newBase));}
 fs.writeFileSync(path.join(root,'robots.txt'),'User-agent: *\nAllow: /\n'+(release?'Sitemap: '+newBase+'/sitemap.xml\n':''));
